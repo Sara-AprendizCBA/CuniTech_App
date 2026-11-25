@@ -730,11 +730,25 @@ class _AuthScreenState extends State<AuthScreen> {
 
   // ========== HERO LOGO ==========
   Widget _buildHeroLogo({bool compact = false}) {
-    final logo = SizedBox(
-      height: compact ? 56 : 72,
-      child: Image.asset(
-        'assets/images/Logo.png',
-        fit: BoxFit.contain,
+    final size = compact ? 64.0 : 84.0;
+    final logo = Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.18),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: ClipOval(
+        child: Image.asset(
+          'assets/images/Logo.png',
+          fit: BoxFit.cover,
+        ),
       ),
     )
         .animate(onPlay: (controller) => controller.repeat(reverse: true))
