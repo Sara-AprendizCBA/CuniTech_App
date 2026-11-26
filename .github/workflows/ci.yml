@@ -1,0 +1,35 @@
+name: Backend CI Debug
+
+on:
+  push:
+    branches: [ "backend" ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./backend
+
+    steps:
+    - name: Checkout del código
+      uses: actions/checkout@v3
+
+    - name: Configurar Python 3.12
+      uses: actions/setup-python@v4
+      with:
+        python-version: "3.12"
+
+    - name: "MIRAR EL ARCHIVO REAL EN GITHUB"
+      run: |
+        echo "======================================"
+        echo "ESTE ES EL ARCHIVO QUE GITHUB ESTÁ LEYENDO:"
+        cat requirements.txt
+        echo "======================================"
+        echo "LÍNEA POR LÍNEA:"
+        cat -n requirements.txt
+
+    - name: Instalar dependencias (Aquí es donde falla)
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
