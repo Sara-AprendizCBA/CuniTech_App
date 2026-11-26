@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/utils/logger.dart';
+import '../services/realtime_notification_service.dart';
 
 class AuthController extends GetxController {
   final currentUser = Rxn<Map<String, dynamic>>();
@@ -33,8 +34,9 @@ class AuthController extends GetxController {
     // Nos suscribimos antes de cargar: `onAuthStateChange` es un ReplaySubject,
     // así que reentrega el último evento (initialSession / tokenRefreshed) y no
     // perdemos eventos emitidos durante el arranque.
-    _authSub =
-        Supabase.instance.client.auth.onAuthStateChange.listen(_onAuthChange);
+    _authSub = Supabase.instance.client.auth.onAuthStateChange.listen(
+      _onAuthChange,
+    );
 
     loadCurrentUser();
   }
@@ -52,6 +54,7 @@ class AuthController extends GetxController {
         _loadingUserId = null;
         currentUser.value = null;
         currentRol.value = 'usuario';
+        _cerrarNotificacionesRealtime();
         break;
 
       // El login de este proyecto hace setSession(refreshToken), que dispara
@@ -78,8 +81,11 @@ class AuthController extends GetxController {
       currentUser.value = null;
       currentRol.value = 'usuario';
       _loadedUserId = null;
+      _cerrarNotificacionesRealtime();
       return;
     }
+
+    _iniciarNotificacionesRealtime(authUser.id);
 
     // Nada que hacer si ya está cargado o cargándose este mismo usuario.
     if (_loadingUserId == authUser.id) return;
@@ -106,9 +112,22 @@ class AuthController extends GetxController {
     }
   }
 
+  void _iniciarNotificacionesRealtime(String userId) {
+    final service = Get.isRegistered<RealtimeNotificationService>()
+        ? Get.find<RealtimeNotificationService>()
+        : Get.put(RealtimeNotificationService(), permanent: true);
+    unawaited(service.inicializar(userId));
+  }
+
+  void _cerrarNotificacionesRealtime() {
+    if (!Get.isRegistered<RealtimeNotificationService>()) return;
+    unawaited(Get.find<RealtimeNotificationService>().cerrarSesion());
+  }
+
   Future<void> logout() async {
     await Supabase.instance.client.auth.signOut();
     currentUser.value = null;
     currentRol.value = 'usuario';
+    _cerrarNotificacionesRealtime();
   }
 }

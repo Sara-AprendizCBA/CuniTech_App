@@ -13,6 +13,7 @@ import 'screens/auth/login_screen.dart';
 import 'screens/auth/set_password_screen.dart';
 import 'screens/main_screen.dart';
 import 'services/notification_service.dart';
+import 'services/realtime_notification_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,6 +24,9 @@ void main() async {
     publishableKey: 'sb_publishable_hP_Ad03CQHCSgpyaw1p4mw_GapuC8RJ',
   );
   // ============================================================
+
+  // Servicio global de alertas en tiempo real (tabla `notificacion`)
+  Get.put(RealtimeNotificationService(), permanent: true);
 
   // Controlador global de autenticación (rol del usuario actual)
   Get.put(AuthController(), permanent: true);
@@ -113,17 +117,15 @@ class _CunitechAppState extends State<CunitechApp> {
           routes: {
             '/': (context) => const AuthScreen(),
             '/set-password': (context) => const SetPasswordScreen(),
-            '/main': (context) => MainScreen(
-                  themeController: _themeController,
-                ),
+            '/main': (context) => MainScreen(themeController: _themeController),
           },
 
           builder: (context, child) {
             AppTheme.sync(context);
             return MediaQuery(
-              data: MediaQuery.of(context).copyWith(
-                textScaler: TextScaler.noScaling,
-              ),
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.noScaling),
               child: Container(
                 color: Theme.of(context).scaffoldBackgroundColor,
                 child: child!,

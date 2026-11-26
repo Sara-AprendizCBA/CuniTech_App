@@ -11,6 +11,7 @@ import '../core/widgets/app_loading.dart';
 import '../core/widgets/empty_state.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/notification_controller.dart';
+import '../services/realtime_notification_service.dart';
 import '../widgets/insight_panel_dialog.dart';
 
 import 'dashboard/dashboard_screen.dart';
@@ -22,7 +23,6 @@ import 'reports/reports_screen.dart';
 import 'admin/user_management_screen.dart';
 import 'auth/profile_screen.dart';
 import 'auth/settings_screen.dart';
-
 
 class MainScreen extends StatefulWidget {
   final ThemeController themeController;
@@ -118,11 +118,11 @@ class _MainScreenState extends State<MainScreen>
   }
 
   String _rolLabel(String rol) => switch (rol) {
-        'admin' => 'Admin',
-        'veterinario' => 'Veterinario',
-        'ayudante' => 'Ayudante',
-        _ => 'Usuario',
-      };
+    'admin' => 'Admin',
+    'veterinario' => 'Veterinario',
+    'ayudante' => 'Ayudante',
+    _ => 'Usuario',
+  };
 
   String _initials(String? nombre) {
     final n = (nombre ?? '').trim();
@@ -189,7 +189,10 @@ class _MainScreenState extends State<MainScreen>
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 curve: Curves.easeOutCubic,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
                   color: isSelected
                       ? AppTheme.accent.withValues(alpha: 0.12)
@@ -211,7 +214,9 @@ class _MainScreenState extends State<MainScreen>
                         item['label'] as String,
                         style: TextStyle(
                           fontSize: 14,
-                          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                          fontWeight: isSelected
+                              ? FontWeight.w600
+                              : FontWeight.w500,
                           color: isSelected
                               ? AppTheme.accent
                               : _primaryTextColor(context),
@@ -246,16 +251,10 @@ class _MainScreenState extends State<MainScreen>
           onTap: onTap,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-            ),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(12)),
             child: Row(
               children: [
-                Icon(
-                  icon,
-                  color: _secondaryTextColor(context),
-                  size: 22,
-                ),
+                Icon(icon, color: _secondaryTextColor(context), size: 22),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
@@ -281,9 +280,7 @@ class _MainScreenState extends State<MainScreen>
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Cerrar sesion'),
-        content: const Text(
-          'Â¿EstÃ¡s seguro de que deseas cerrar sesion?',
-        ),
+        content: const Text('Â¿EstÃ¡s seguro de que deseas cerrar sesion?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -321,6 +318,158 @@ class _MainScreenState extends State<MainScreen>
     if (diff.inHours < 24) return 'Hace ${diff.inHours} h';
     if (diff.inDays < 7) return 'Hace ${diff.inDays} d';
     return '${timestamp.day}/${timestamp.month}/${timestamp.year}';
+  }
+
+  RealtimeNotificationService? get _realtimeNotificationService =>
+      Get.isRegistered<RealtimeNotificationService>()
+      ? Get.find<RealtimeNotificationService>()
+      : null;
+
+  int _unreadRealtimeCount() {
+    final service = _realtimeNotificationService;
+    if (service == null) return 0;
+    return service.notificaciones.where((n) => n['leida'] != true).length;
+  }
+
+  int _notificationBadgeCount() {
+    final service = _realtimeNotificationService;
+    if (service != null && service.notificaciones.isNotEmpty) {
+      return _unreadRealtimeCount();
+    }
+    return Get.isRegistered<NotificationController>()
+        ? Get.find<NotificationController>().unreadCount.value
+        : 0;
+  }
+
+  Widget _buildNotificationBellIcon() {
+    final count = _notificationBadgeCount();
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        const Icon(Icons.notifications_outlined),
+        if (count > 0)
+          Positioned(
+            right: -4,
+            top: -4,
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: const BoxDecoration(
+                color: AppTheme.danger,
+                shape: BoxShape.circle,
+              ),
+              constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+              child: Text(
+                count > 9 ? '9+' : '$count',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 9,
+                  fontWeight: FontWeight.w700,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildRealtimeNotificationTile(
+    ThemeData theme,
+    Map<String, dynamic> row,
+  ) {
+    final mensaje = (row['mensaje'] as String?)?.trim();
+    final fecha = DateTime.tryParse(
+      (row['fecha_notificacion'] ?? '').toString(),
+    );
+    final leida = row['leida'] == true;
+
+    return ListTile(
+      dense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      leading: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: AppTheme.accent.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: const Icon(
+          Icons.notifications_active_outlined,
+          size: 18,
+          color: AppTheme.accent,
+        ),
+      ),
+      title: Text(
+        mensaje != null && mensaje.isNotEmpty ? mensaje : 'Nueva notificación',
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: leida ? FontWeight.w500 : FontWeight.w700,
+        ),
+      ),
+      subtitle: Text(
+        'Alerta del sistema',
+        style: TextStyle(
+          fontSize: 12,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+      trailing: fecha == null
+          ? null
+          : Text(
+              _formatNotificationTime(fecha),
+              style: TextStyle(
+                fontSize: 11,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+    );
+  }
+
+  Widget _buildGeneratedNotificationTile(
+    ThemeData theme,
+    AppNotification item,
+  ) {
+    final icon = switch (item.type) {
+      AppNotificationType.health => Icons.health_and_safety_outlined,
+      AppNotificationType.reproduction => Icons.favorite_border_rounded,
+      AppNotificationType.feeding => Icons.restaurant_outlined,
+      AppNotificationType.general => Icons.notifications_active_outlined,
+    };
+
+    return ListTile(
+      dense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      leading: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: AppTheme.accent.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(icon, size: 18, color: AppTheme.accent),
+      ),
+      title: Text(
+        item.title,
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+      ),
+      subtitle: Text(
+        item.subtitle,
+        style: TextStyle(
+          fontSize: 12,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+      trailing: Text(
+        _formatNotificationTime(item.timestamp),
+        style: TextStyle(
+          fontSize: 11,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
   }
 
   void _showNotificationsPanel(BuildContext context, {RenderBox? anchor}) {
@@ -378,8 +527,12 @@ class _MainScreenState extends State<MainScreen>
                       const Divider(height: 1),
                       Expanded(
                         child: Obx(() {
-                          final items = notifCtrl.notifications;
-                          if (items.isEmpty) {
+                          final realtimeItems =
+                              _realtimeNotificationService?.notificaciones ??
+                              <Map<String, dynamic>>[];
+                          final generatedItems = notifCtrl.notifications;
+
+                          if (realtimeItems.isEmpty && generatedItems.isEmpty) {
                             return const EmptyStateWidget(
                               icon: Icons.notifications_off_outlined,
                               iconSize: 32,
@@ -389,62 +542,25 @@ class _MainScreenState extends State<MainScreen>
                                   'Los avisos de tu criadero aparecerán aquí.',
                             );
                           }
-                          return ListView.builder(
-                            padding:
-                                const EdgeInsets.symmetric(vertical: 8),
-                            itemCount:
-                                items.length > 5 ? 5 : items.length,
-                            itemBuilder: (context, index) {
-                              final item = items[index];
-                              final icon = switch (item.type) {
-                                AppNotificationType.health =>
-                                  Icons.health_and_safety_outlined,
-                                AppNotificationType.reproduction =>
-                                  Icons.favorite_border_rounded,
-                                AppNotificationType.feeding =>
-                                  Icons.restaurant_outlined,
-                                AppNotificationType.general =>
-                                  Icons.notifications_active_outlined,
-                              };
-                              return ListTile(
-                                dense: true,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 4,
-                                ),
-                                leading: Container(
-                                  width: 36,
-                                  height: 36,
-                                  decoration: BoxDecoration(
-                                    color: AppTheme.accent
-                                        .withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Icon(icon,
-                                      size: 18, color: AppTheme.accent),
-                                ),
-                                title: Text(
-                                  item.title,
-                                  style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600),
-                                ),
-                                subtitle: Text(
-                                  item.subtitle,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                                trailing: Text(
-                                  _formatNotificationTime(item.timestamp),
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
+
+                          final tiles = <Widget>[];
+                          for (final row in realtimeItems.take(5)) {
+                            tiles.add(
+                              _buildRealtimeNotificationTile(theme, row),
+                            );
+                          }
+                          final restantes = 5 - tiles.length;
+                          if (restantes > 0) {
+                            for (final item in generatedItems.take(restantes)) {
+                              tiles.add(
+                                _buildGeneratedNotificationTile(theme, item),
                               );
-                            },
+                            }
+                          }
+
+                          return ListView(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            children: tiles,
                           );
                         }),
                       ),
@@ -468,7 +584,7 @@ class _MainScreenState extends State<MainScreen>
     );
   }
 
-  // Ir a Configuracion 
+  // Ir a Configuracion
   void _goToSettings() {
     Get.to(
       () => const SettingsScreen(),
@@ -507,8 +623,10 @@ class _MainScreenState extends State<MainScreen>
             leading: CircleAvatar(
               radius: 20,
               backgroundColor: AppTheme.accent.withValues(alpha: 0.1),
-              child: Text(initials,
-                  style: const TextStyle(fontWeight: FontWeight.bold)),
+              child: Text(
+                initials,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
             ),
             title: Text(nombre),
             subtitle: Text(rol),
@@ -637,10 +755,7 @@ class _MainScreenState extends State<MainScreen>
       switchOutCurve: Curves.easeInCubic,
       layoutBuilder: (currentChild, previousChildren) => Stack(
         fit: StackFit.expand,
-        children: [
-          ...previousChildren,
-          if (currentChild != null) currentChild,
-        ],
+        children: [...previousChildren, if (currentChild != null) currentChild],
       ),
       transitionBuilder: (child, animation) {
         final curved = CurvedAnimation(
@@ -700,7 +815,13 @@ class _MainScreenState extends State<MainScreen>
         drawer: (isMobile || isTablet)
             ? Drawer(
                 child: _buildNavigationDrawer(
-                    context, items, index, nombre, rol, initials),
+                  context,
+                  items,
+                  index,
+                  nombre,
+                  rol,
+                  initials,
+                ),
               )
             : null,
         body: SafeArea(
@@ -724,247 +845,307 @@ class _MainScreenState extends State<MainScreen>
                       ],
                     )
                   : Row(
-                  children: [
-                    // Sidebar
-                    Container(
-                      width: 250,
-                      decoration: BoxDecoration(
-                        color: theme.brightness == Brightness.dark
-                            ? const Color(0xFF151210)
-                            : const Color(0xFFFBF8F3),
-                        border: Border(
-                            right: BorderSide(
-                                color: _borderColor(context), width: 1)),
-                      ),
-                      child: Column(
-                        children: [
-                          // PARTE SUPERIOR - PERFIL DEL USUARIO
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(14, 20, 14, 12),
-                            child: Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(16),
-                                onTap: _goToProfile,
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 200),
-                                  curve: Curves.easeOutCubic,
-                                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                                  decoration: BoxDecoration(
-                                    color: AppTheme.accent.withValues(alpha: 0.08),
+                      children: [
+                        // Sidebar
+                        Container(
+                          width: 250,
+                          decoration: BoxDecoration(
+                            color: theme.brightness == Brightness.dark
+                                ? const Color(0xFF151210)
+                                : const Color(0xFFFBF8F3),
+                            border: Border(
+                              right: BorderSide(
+                                color: _borderColor(context),
+                                width: 1,
+                              ),
+                            ),
+                          ),
+                          child: Column(
+                            children: [
+                              // PARTE SUPERIOR - PERFIL DEL USUARIO
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  14,
+                                  20,
+                                  14,
+                                  12,
+                                ),
+                                child: Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
                                     borderRadius: BorderRadius.circular(16),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      CircleAvatar(
-                                        radius: 24,
-                                        backgroundColor:
-                                            AppTheme.accent.withValues(alpha: 0.18),
-                                        child: Text(initials,
-                                            style: const TextStyle(
+                                    onTap: _goToProfile,
+                                    child: AnimatedContainer(
+                                      duration: const Duration(
+                                        milliseconds: 200,
+                                      ),
+                                      curve: Curves.easeOutCubic,
+                                      padding: const EdgeInsets.fromLTRB(
+                                        16,
+                                        14,
+                                        16,
+                                        14,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppTheme.accent.withValues(
+                                          alpha: 0.08,
+                                        ),
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          CircleAvatar(
+                                            radius: 24,
+                                            backgroundColor: AppTheme.accent
+                                                .withValues(alpha: 0.18),
+                                            child: Text(
+                                              initials,
+                                              style: const TextStyle(
                                                 fontWeight: FontWeight.w700,
                                                 fontSize: 16,
-                                                color: AppTheme.accent)),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(nombre,
-                                                style: TextStyle(
+                                                color: AppTheme.accent,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  nombre,
+                                                  style: TextStyle(
                                                     fontWeight: FontWeight.w700,
                                                     fontSize: 14,
-                                                    color: _primaryTextColor(context))),
-                                            const SizedBox(height: 2),
-                                            Text(rol,
-                                                style: TextStyle(
+                                                    color: _primaryTextColor(
+                                                      context,
+                                                    ),
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 2),
+                                                Text(
+                                                  rol,
+                                                  style: TextStyle(
                                                     fontSize: 11,
-                                                    color: _secondaryTextColor(context))),
-                                          ],
+                                                    color: _secondaryTextColor(
+                                                      context,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+
+                              // PARTE MEDIA - NAVEGACIóN AGRUPADA
+                              Expanded(
+                                child: ScrollConfiguration(
+                                  behavior: ScrollConfiguration.of(
+                                    context,
+                                  ).copyWith(scrollbars: false),
+                                  child: ListView(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 4,
+                                    ),
+                                    children: [
+                                      _buildSectionTitle(
+                                        context,
+                                        'OPERACIONES',
+                                      ),
+                                      ..._buildGroupedNavItems(
+                                        items,
+                                        index,
+                                        context,
+                                        theme,
+                                        startIndex: 0,
+                                        count: 5,
+                                      ),
+                                      if (Get.find<AuthController>()
+                                              .currentRol
+                                              .value ==
+                                          'admin') ...[
+                                        const SizedBox(height: 10),
+                                        _buildSectionTitle(
+                                          context,
+                                          'ADMINISTRACIóN',
+                                        ),
+                                        ..._buildGroupedNavItems(
+                                          items,
+                                          index,
+                                          context,
+                                          theme,
+                                          startIndex: 5,
+                                          count: 2,
+                                        ),
+                                      ],
+                                      const SizedBox(height: 10),
+                                      _buildSectionTitle(context, 'CUENTA'),
+                                      _buildAccountNavItem(
+                                        context,
+                                        icon: Icons.settings_outlined,
+                                        label: 'Configuracion',
+                                        onTap: _goToSettings,
+                                      ),
+                                      _buildAccountNavItem(
+                                        context,
+                                        icon: Icons.lock_reset_outlined,
+                                        label: 'Cambiar Contraseña',
+                                        onTap: () => AppSnackbar.info(
+                                          context,
+                                          'Funcion proximamente',
                                         ),
                                       ),
                                     ],
                                   ),
                                 ),
                               ),
-                            ),
-                          ),
 
-                          // PARTE MEDIA - NAVEGACIóN AGRUPADA
-                          Expanded(
-                            child: ScrollConfiguration(
-                              behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
-                              child: ListView(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                                children: [
-                                  _buildSectionTitle(context, 'OPERACIONES'),
-                                  ..._buildGroupedNavItems(items, index, context, theme, startIndex: 0, count: 5),
-                                  if (Get.find<AuthController>().currentRol.value == 'admin') ...[
-                                    const SizedBox(height: 10),
-                                    _buildSectionTitle(context, 'ADMINISTRACIóN'),
-                                    ..._buildGroupedNavItems(items, index, context, theme, startIndex: 5, count: 2),
-                                  ],
-                                  const SizedBox(height: 10),
-                                  _buildSectionTitle(context, 'CUENTA'),
-                                  _buildAccountNavItem(
-                                    context,
-                                    icon: Icons.settings_outlined,
-                                    label: 'Configuracion',
-                                    onTap: _goToSettings,
-                                  ),
-                                  _buildAccountNavItem(
-                                    context,
-                                    icon: Icons.lock_reset_outlined,
-                                    label: 'Cambiar Contraseña',
-                                    onTap: () => AppSnackbar.info(context, 'Funcion proximamente'),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-
-                          // PARTE INFERIOR - BOTóN CERRAR SESIóN
-                          Container(
-                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-                            decoration: BoxDecoration(
-                              border: Border(
-                                  top: BorderSide(
-                                      color: _borderColor(context), width: 1)),
-                            ),
-                          child: Padding(
-                            padding: const EdgeInsets.only(bottom: 4),
-                            child: SizedBox(
-                              width: double.infinity,
-                              child: FilledButton.icon(
-                                onPressed: _logout,
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: const Color(0xFF6F4E37),
-                                  foregroundColor: Colors.white,
-                                  overlayColor: Colors.white.withValues(alpha: 0.12),
-                                  padding: const EdgeInsets.symmetric(vertical: 14),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
+                              // PARTE INFERIOR - BOTóN CERRAR SESIóN
+                              Container(
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  12,
+                                  16,
+                                  20,
+                                ),
+                                decoration: BoxDecoration(
+                                  border: Border(
+                                    top: BorderSide(
+                                      color: _borderColor(context),
+                                      width: 1,
+                                    ),
                                   ),
                                 ),
-                                icon: const Icon(Icons.logout_rounded, size: 20),
-                                label: const Text(
-                                  'Cerrar Sesion',
-                                  style: TextStyle(fontWeight: FontWeight.w600),
-                                ),
-                              ),
-                            ),
-                          ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    // Contenido principal
-                    Expanded(
-                      child: Container(
-                        color: theme.scaffoldBackgroundColor,
-                        child: Column(
-                          children: [
-                            // Top Bar
-                            Container(
-                              height: 72,
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 32),
-                              decoration: BoxDecoration(
-                                color: _surfaceColor(context),
-                                border: Border(
-                                    bottom: BorderSide(
-                                        color: _borderColor(context),
-                                        width: 1)),
-                              ),
-                              child: Row(
-                                children: [
-                                  Text(
-                                    items[index]['label'] as String,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .headlineMedium,
-                                  ),
-                                  const Spacer(),
-                                  // El orbe de Insight vive ahora en la barra
-                                  // superior: asi deja de tapar los botones de
-                                  // accion del final de las listas.
-                                  if (authController.isAdmin ||
-                                      authController.isVeterinario)
-                                    Padding(
-                                      padding: const EdgeInsets.only(right: 8),
-                                      child: _buildInsightOrb(
-                                        context,
-                                        size: 38,
-                                        pulsoSuave: true,
+                                child: Padding(
+                                  padding: const EdgeInsets.only(bottom: 4),
+                                  child: SizedBox(
+                                    width: double.infinity,
+                                    child: FilledButton.icon(
+                                      onPressed: _logout,
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor: const Color(
+                                          0xFF6F4E37,
+                                        ),
+                                        foregroundColor: Colors.white,
+                                        overlayColor: Colors.white.withValues(
+                                          alpha: 0.12,
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 14,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                      ),
+                                      icon: const Icon(
+                                        Icons.logout_rounded,
+                                        size: 20,
+                                      ),
+                                      label: const Text(
+                                        'Cerrar Sesion',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                        ),
                                       ),
                                     ),
-                                  Builder(
-                                    builder: (buttonContext) {
-                                      return IconButton(
-                                        icon: Stack(
-                                          clipBehavior: Clip.none,
-                                          children: [
-                                            const Icon(Icons.notifications_outlined),
-                                            if (Get.isRegistered<NotificationController>())
-                                              Obx(() {
-                                                final count =
-                                                    Get.find<NotificationController>()
-                                                        .unreadCount
-                                                        .value;
-                                                if (count == 0) {
-                                                  return const SizedBox.shrink();
-                                                }
-                                                return Positioned(
-                                                  right: -4,
-                                                  top: -4,
-                                                  child: Container(
-                                                    padding: const EdgeInsets.all(4),
-                                                    decoration: const BoxDecoration(
-                                                      color: AppTheme.danger,
-                                                      shape: BoxShape.circle,
-                                                    ),
-                                                    constraints: const BoxConstraints(
-                                                        minWidth: 16, minHeight: 16),
-                                                    child: Text(
-                                                      count > 9 ? '9+' : '$count',
-                                                      style: const TextStyle(
-                                                          color: Colors.white,
-                                                          fontSize: 9,
-                                                          fontWeight: FontWeight.w700),
-                                                      textAlign: TextAlign.center,
-                                                    ),
-                                                  ),
-                                                );
-                                              }),
-                                          ],
-                                        ),
-                                        onPressed: () {
-                                          final RenderBox box =
-                                              buttonContext.findRenderObject()
-                                                  as RenderBox;
-                                          _showNotificationsPanel(context,
-                                              anchor: box);
-                                        },
-                                      );
-                                    },
                                   ),
-                                ],
+                                ),
                               ),
-                            ),
-
-                    Expanded(
-                      child: _buildAnimatedScreen(context, items, index),
-                    ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
+
+                        // Contenido principal
+                        Expanded(
+                          child: Container(
+                            color: theme.scaffoldBackgroundColor,
+                            child: Column(
+                              children: [
+                                // Top Bar
+                                Container(
+                                  height: 72,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 32,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: _surfaceColor(context),
+                                    border: Border(
+                                      bottom: BorderSide(
+                                        color: _borderColor(context),
+                                        width: 1,
+                                      ),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Text(
+                                        items[index]['label'] as String,
+                                        style: Theme.of(
+                                          context,
+                                        ).textTheme.headlineMedium,
+                                      ),
+                                      const Spacer(),
+                                      // El orbe de Insight vive ahora en la barra
+                                      // superior: asi deja de tapar los botones de
+                                      // accion del final de las listas.
+                                      if (authController.isAdmin ||
+                                          authController.isVeterinario)
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            right: 8,
+                                          ),
+                                          child: _buildInsightOrb(
+                                            context,
+                                            size: 38,
+                                            pulsoSuave: true,
+                                          ),
+                                        ),
+                                      Builder(
+                                        builder: (buttonContext) {
+                                          return IconButton(
+                                            icon: Obx(
+                                              () =>
+                                                  _buildNotificationBellIcon(),
+                                            ),
+                                            onPressed: () {
+                                              final RenderBox box =
+                                                  buttonContext
+                                                          .findRenderObject()
+                                                      as RenderBox;
+                                              _showNotificationsPanel(
+                                                context,
+                                                anchor: box,
+                                              );
+                                            },
+                                          );
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                ),
+
+                                Expanded(
+                                  child: _buildAnimatedScreen(
+                                    context,
+                                    items,
+                                    index,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
             ],
           ),
         ),
@@ -1017,28 +1198,39 @@ class _MainScreenState extends State<MainScreen>
                       children: [
                         CircleAvatar(
                           radius: 24,
-                          backgroundColor: AppTheme.accent.withValues(alpha: 0.18),
-                          child: Text(initials,
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 16,
-                                  color: AppTheme.accent)),
+                          backgroundColor: AppTheme.accent.withValues(
+                            alpha: 0.18,
+                          ),
+                          child: Text(
+                            initials,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 16,
+                              color: AppTheme.accent,
+                            ),
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(nombre,
-                                  style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 14,
-                                      color: _primaryTextColor(context))),
+                              Text(
+                                nombre,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14,
+                                  color: _primaryTextColor(context),
+                                ),
+                              ),
                               const SizedBox(height: 2),
-                              Text(rol,
-                                  style: TextStyle(
-                                      fontSize: 11,
-                                      color: _secondaryTextColor(context))),
+                              Text(
+                                rol,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: _secondaryTextColor(context),
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -1051,17 +1243,33 @@ class _MainScreenState extends State<MainScreen>
             // PARTE MEDIA - NAVEGACIóN AGRUPADA
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 4,
+                ),
                 children: [
                   _buildSectionTitle(context, 'OPERACIONES'),
-                  ..._buildGroupedNavItemsDrawer(items, currentIndex, context, theme,
-                      startIndex: 0, count: 5),
-                                if (Get.find<AuthController>().currentRol.value == 'admin') ...[
-                                  const SizedBox(height: 14),
-                                  _buildSectionTitle(context, 'ADMINISTRACIóN'),
-                                  ..._buildGroupedNavItemsDrawer(items, currentIndex, context, theme,
-                                      startIndex: 5, count: 2),
-                                ],
+                  ..._buildGroupedNavItemsDrawer(
+                    items,
+                    currentIndex,
+                    context,
+                    theme,
+                    startIndex: 0,
+                    count: 5,
+                  ),
+                  if (Get.find<AuthController>().currentRol.value ==
+                      'admin') ...[
+                    const SizedBox(height: 14),
+                    _buildSectionTitle(context, 'ADMINISTRACIóN'),
+                    ..._buildGroupedNavItemsDrawer(
+                      items,
+                      currentIndex,
+                      context,
+                      theme,
+                      startIndex: 5,
+                      count: 2,
+                    ),
+                  ],
                   const SizedBox(height: 14),
                   _buildSectionTitle(context, 'CUENTA'),
                   _buildAccountNavItemDrawer(
@@ -1099,34 +1307,35 @@ class _MainScreenState extends State<MainScreen>
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
               decoration: BoxDecoration(
                 border: Border(
-                    top: BorderSide(color: _borderColor(context), width: 1)),
+                  top: BorderSide(color: _borderColor(context), width: 1),
+                ),
               ),
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  _logout();
-                },
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF6F4E37),
-                  foregroundColor: Colors.white,
-                  overlayColor: Colors.white.withValues(alpha: 0.12),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      _logout();
+                    },
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF6F4E37),
+                      foregroundColor: Colors.white,
+                      overlayColor: Colors.white.withValues(alpha: 0.12),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    icon: const Icon(Icons.logout_rounded, size: 20),
+                    label: const Text(
+                      'Cerrar Sesion',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
                   ),
                 ),
-                icon: const Icon(Icons.logout_rounded, size: 20),
-                label: const Text(
-                  'Cerrar Sesion',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
               ),
-            ),
-          ),
             ),
           ],
         ),
@@ -1162,7 +1371,10 @@ class _MainScreenState extends State<MainScreen>
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 curve: Curves.easeOutCubic,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
                   color: isSelected
                       ? AppTheme.accent.withValues(alpha: 0.12)
@@ -1184,7 +1396,9 @@ class _MainScreenState extends State<MainScreen>
                         item['label'] as String,
                         style: TextStyle(
                           fontSize: 14,
-                          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                          fontWeight: isSelected
+                              ? FontWeight.w600
+                              : FontWeight.w500,
                           color: isSelected
                               ? AppTheme.accent
                               : _primaryTextColor(context),
@@ -1219,16 +1433,10 @@ class _MainScreenState extends State<MainScreen>
           onTap: onTap,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-            ),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(12)),
             child: Row(
               children: [
-                Icon(
-                  icon,
-                  color: _secondaryTextColor(context),
-                  size: 22,
-                ),
+                Icon(icon, color: _secondaryTextColor(context), size: 22),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
@@ -1281,48 +1489,11 @@ class _MainScreenState extends State<MainScreen>
               Get.find<AuthController>().isVeterinario)
             Padding(
               padding: const EdgeInsets.only(right: 4),
-              child: _buildInsightOrb(
-                context,
-                size: 32,
-                pulsoSuave: true,
-              ),
+              child: _buildInsightOrb(context, size: 32, pulsoSuave: true),
             ),
           IconButton(
             tooltip: 'Notificaciones',
-            icon: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                const Icon(Icons.notifications_outlined),
-                if (Get.isRegistered<NotificationController>())
-                  Obx(() {
-                    final count =
-                        Get.find<NotificationController>().unreadCount.value;
-                    if (count == 0) return const SizedBox.shrink();
-                    return Positioned(
-                      right: -4,
-                      top: -4,
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: const BoxDecoration(
-                          color: AppTheme.danger,
-                          shape: BoxShape.circle,
-                        ),
-                        constraints:
-                            const BoxConstraints(minWidth: 16, minHeight: 16),
-                        child: Text(
-                          count > 9 ? '9+' : '$count',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    );
-                  }),
-              ],
-            ),
+            icon: Obx(() => _buildNotificationBellIcon()),
             onPressed: () => _showNotificationsPanel(context),
           ),
           IconButton(

@@ -1,26 +1,24 @@
 import 'package:flutter/foundation.dart';
 
-import 'neural_voice_engine_stub.dart'
-    if (dart.library.io) 'neural_voice_engine_io.dart' as engine;
+import 'neural_voice_engine.dart';
 
 /// Voz neuronal de Microsoft Edge (gratis y sin API key) para CUNITECH Insight.
 ///
-/// En Android, iOS y escritorio usa las voces neuronales de Edge (mucho mas
-/// naturales que la voz del sistema). En **Web no es posible**: el paquete
-/// `edge_tts` habla por WebSocket de `dart:io`, que no existe en el
-/// navegador, asi que alli se usa automaticamente el motor de voz del
-/// dispositivo.
+/// Habla directamente desde el dispositivo con el servicio de Edge, asi que
+/// suena igual de natural en web, en Android y en iOS.
 ///
-/// Mira [hayVozNeural] para saber con que motor se va a leer.
+/// Si el servicio no esta disponible (sin conexion o Microsoft cambia el
+/// protocolo), la app recurre al motor de voz del dispositivo, de modo que la
+/// lectura nunca deja de funcionar.
 class NeuralVoice {
   static final NeuralVoice instance = NeuralVoice._();
 
   NeuralVoice._();
 
-  /// Motor de la plataforma actual (neuronal o del sistema).
-  final engine.NeuralVoiceEngine _motor = engine.NeuralVoiceEngine();
+  /// Motor de voz de la plataforma actual.
+  final NeuralVoiceEngine _motor = NeuralVoiceEngine();
 
-  /// `true` si en esta plataforma hay voz neuronal disponible.
+  /// `true` si hay voz neuronal disponible.
   bool get hayVozNeural => _motor.hayVozNeural;
 
   /// `true` mientras se esta leyendo en voz alta.
