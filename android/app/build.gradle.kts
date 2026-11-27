@@ -7,7 +7,10 @@ plugins {
 
 android {
     namespace = "com.example.cunitech"
-    compileSdk = flutter.compileSdkVersion
+    // permission_handler_android 14.x exige compileSdk 37 (Android 17).
+    // targetSdk se mantiene en flutter.targetSdkVersion (36) para no
+    // activar los cambios de comportamiento de Android 17.
+    compileSdk = 37
     ndkVersion = "30.0.16248370"
 
 
