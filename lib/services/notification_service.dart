@@ -17,6 +17,8 @@ import 'notification_stub.dart'
 ///
 /// El permiso se solicita en [init] y su resultado queda en [permissionGranted].
 class NotificationService {
+  static const String _dbg = '[CuniTech][Notif]';
+
   static final NotificationService _instance = NotificationService._internal();
   factory NotificationService() => _instance;
   NotificationService._internal();
@@ -41,6 +43,7 @@ class NotificationService {
       // (los navegadores solo aceptan el diálogo tras un gesto del usuario).
       _initialized = true;
       permissionGranted = true;
+      debugPrint('$_dbg init: modo web, el permiso se pide bajo demanda');
       return;
     }
 
@@ -69,19 +72,30 @@ class NotificationService {
       windows: windowsSettings,
     );
 
+    bool? ok;
     try {
-      await flutterLocalNotificationsPlugin.initialize(
+      ok = await flutterLocalNotificationsPlugin.initialize(
         settings: initializationSettings,
         onDidReceiveNotificationResponse: (NotificationResponse details) {
-          debugPrint('Notificación tocada: ${details.payload}');
+          debugPrint('$_dbg Notificación tocada: ${details.payload}');
         },
       );
-      _initialized = true;
     } catch (e) {
-      debugPrint('Error inicializando notificaciones: $e');
+      // _initialized queda en false: se reintentará en el próximo evento.
+      debugPrint('$_dbg init ERROR en initialize(): $e');
       return;
     }
 
+    debugPrint(
+      '$_dbg init: initialize() => $ok (plataforma: ${defaultTargetPlatform.name})',
+    );
+
+    if (ok == false) {
+      debugPrint('$_dbg init: el plugin nativo NO quedó listo, se reintentará');
+      return;
+    }
+
+    _initialized = true;
     await requestPermission();
   }
 
@@ -91,6 +105,7 @@ class NotificationService {
   Future<bool> requestPermission() async {
     if (kIsWeb) {
       permissionGranted = await requestWebPermission();
+      debugPrint('$_dbg Permiso nativo otorgado: $permissionGranted (web)');
       return permissionGranted;
     }
 
@@ -99,22 +114,27 @@ class NotificationService {
       try {
         final status = await Permission.notification.request();
         permissionGranted = status.isGranted;
-        return permissionGranted;
       } catch (e) {
         // Respaldo: API nativa del propio plugin (Android 13+).
-        debugPrint('permission_handler no respondió, usando el plugin: $e');
+        debugPrint('$_dbg permission_handler no respondió, usando el plugin: $e');
         final androidPlugin = flutterLocalNotificationsPlugin
             .resolvePlatformSpecificImplementation<
                 AndroidFlutterLocalNotificationsPlugin>();
         permissionGranted =
             await androidPlugin?.requestNotificationsPermission() ?? false;
-        return permissionGranted;
       }
+      debugPrint(
+        '$_dbg Permiso nativo otorgado: $permissionGranted (plataforma: ${defaultTargetPlatform.name})',
+      );
+      return permissionGranted;
     }
 
     // Windows / Linux / macOS: no existen diálogos de permiso en tiempo de
     // ejecución, el sistema muestra las notificaciones directamente.
     permissionGranted = true;
+    debugPrint(
+      '$_dbg Permiso nativo otorgado: $permissionGranted (plataforma: ${defaultTargetPlatform.name})',
+    );
     return true;
   }
 
@@ -125,14 +145,25 @@ class NotificationService {
     required String body,
     String? payload,
   }) async {
+    debugPrint(
+      '$_dbg showNotification #$id "$title" — initialized: $_initialized | permiso: $permissionGranted',
+    );
+
     if (!_initialized) await init();
 
     if (kIsWeb) {
-      permissionGranted = await showWebNotification(title, body);
-      return permissionGranted;
+      final ok = await showWebNotification(title, body);
+      debugPrint('$_dbg showNotification [web Notification API] => $ok');
+      permissionGranted = ok;
+      return ok;
     }
 
-    if (!permissionGranted) return false;
+    if (!permissionGranted) {
+      debugPrint(
+        '$_dbg showNotification #$id CANCELADO — Permiso nativo otorgado: false',
+      );
+      return false;
+    }
 
     const AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
       'cunitech_channel',
@@ -143,9 +174,14 @@ class NotificationService {
 
     const DarwinNotificationDetails iosDetails = DarwinNotificationDetails();
 
+    // Ruta Windows explícita: sin esto el plugin recibe details nulos.
+    const WindowsNotificationDetails windowsDetails =
+        WindowsNotificationDetails();
+
     const NotificationDetails details = NotificationDetails(
       android: androidDetails,
       iOS: iosDetails,
+      windows: windowsDetails,
     );
 
     try {
@@ -156,9 +192,12 @@ class NotificationService {
         notificationDetails: details,
         payload: payload,
       );
+      debugPrint(
+        '$_dbg showNotification #$id enviada OK (${defaultTargetPlatform.name})',
+      );
       return true;
     } catch (e) {
-      debugPrint('No se pudo mostrar la notificación: $e');
+      debugPrint('$_dbg showNotification #$id ERROR: $e');
       return false;
     }
   }

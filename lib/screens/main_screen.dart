@@ -1,4 +1,6 @@
 // lib/screens/main_screen.dart
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -416,15 +418,27 @@ class _MainScreenState extends State<MainScreen>
           color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
-      trailing: fecha == null
-          ? null
-          : Text(
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (fecha != null)
+            Text(
               _formatNotificationTime(fecha),
               style: TextStyle(
                 fontSize: 11,
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
+          IconButton(
+            tooltip: 'Borrar notificación',
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            icon: const Icon(Icons.close, size: 18),
+            onPressed: () => _borrarNotificacionRealtime(row),
+          ),
+        ],
+      ),
     );
   }
 
@@ -462,14 +476,48 @@ class _MainScreenState extends State<MainScreen>
           color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
-      trailing: Text(
-        _formatNotificationTime(item.timestamp),
-        style: TextStyle(
-          fontSize: 11,
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            _formatNotificationTime(item.timestamp),
+            style: TextStyle(
+              fontSize: 11,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          IconButton(
+            tooltip: 'Borrar notificación',
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            icon: const Icon(Icons.close, size: 18),
+            onPressed: () => _borrarNotificacionGenerada(item),
+          ),
+        ],
       ),
     );
+  }
+
+  void _borrarNotificacionRealtime(Map<String, dynamic> row) {
+    final service = _realtimeNotificationService;
+    if (service == null) return;
+
+    unawaited(
+      service.marcarComoLeida(row).then((ok) {
+        if (!ok) {
+          debugPrint(
+            '[CuniTech][Notif] No se pudo persistir la lectura en Supabase',
+          );
+        }
+      }),
+    );
+  }
+
+  void _borrarNotificacionGenerada(AppNotification item) {
+    if (Get.isRegistered<NotificationController>()) {
+      Get.find<NotificationController>().dismiss(item);
+    }
   }
 
   void _showNotificationsPanel(BuildContext context, {RenderBox? anchor}) {
@@ -530,9 +578,14 @@ class _MainScreenState extends State<MainScreen>
                           final realtimeItems =
                               _realtimeNotificationService?.notificaciones ??
                               <Map<String, dynamic>>[];
+                          // Solo las no leídas: las marcadas como leídas se
+                          // ocultan del panel y no cuentan en el badge.
+                          final noLeidas = realtimeItems.where(
+                            (n) => n['leida'] != true,
+                          );
                           final generatedItems = notifCtrl.notifications;
 
-                          if (realtimeItems.isEmpty && generatedItems.isEmpty) {
+                          if (noLeidas.isEmpty && generatedItems.isEmpty) {
                             return const EmptyStateWidget(
                               icon: Icons.notifications_off_outlined,
                               iconSize: 32,
@@ -544,7 +597,7 @@ class _MainScreenState extends State<MainScreen>
                           }
 
                           final tiles = <Widget>[];
-                          for (final row in realtimeItems.take(5)) {
+                          for (final row in noLeidas.take(5)) {
                             tiles.add(
                               _buildRealtimeNotificationTile(theme, row),
                             );

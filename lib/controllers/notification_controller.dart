@@ -88,6 +88,15 @@ class NotificationController extends GetxController {
     isLoading.value = false;
   }
 
+  /// Quita una alerta generada de la lista local y recalcula el badge.
+  ///
+  /// Las alertas se derivan de las tablas `conejo`/`reproduccion`, por lo que
+  /// volverán a aparecer cuando [refreshNotifications] se ejecute de nuevo.
+  void dismiss(AppNotification item) {
+    notifications.remove(item);
+    unreadCount.value = notifications.length;
+  }
+
   Future<void> _collectHealthAlerts(
     List<AppNotification> list,
     DateTime now,

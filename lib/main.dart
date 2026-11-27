@@ -44,6 +44,11 @@ void main() async {
 Future<void> _initNotificaciones() async {
   await NotificationService().init();
 
+  debugPrint(
+    '[CuniTech][Notif] Permiso nativo otorgado: '
+    '${NotificationService().permissionGranted}',
+  );
+
   if (NotificationService().permissionGranted) return;
 
   Get.snackbar(

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -77,12 +78,20 @@ class RealtimeNotificationService extends GetxService {
         ? DateTime.now().millisecondsSinceEpoch & 0x7fffffff
         : rawId.toString().hashCode & 0x7fffffff;
 
+    debugPrint(
+      '[CuniTech][Notif] Evento realtime id=$rawId → intento NOTIFICACIÓN NATIVA (antes del fallback)',
+    );
+
     NotificationService()
         .showNotification(id: id, title: 'Nueva Alerta', body: texto)
         .then((ok) {
+          debugPrint(
+            '[CuniTech][Notif] Resultado nativo: $ok → fallback ${ok ? 'NO' : 'SÍ'}',
+          );
           if (!ok) _snackbarFallback(texto);
         })
         .catchError((Object e) {
+          debugPrint('[CuniTech][Notif] Excepción en notificación nativa: $e');
           logger.e('No se pudo mostrar la alerta nativa', error: e);
           _snackbarFallback(texto);
         });
@@ -98,6 +107,32 @@ class RealtimeNotificationService extends GetxService {
       );
     } catch (e) {
       logger.e('No se pudo mostrar la alerta flotante', error: e);
+    }
+  }
+
+  /// Marca la notificación como leída en Supabase y la quita de la lista
+  /// local (el badge se recalcula solo al removerla de [notificaciones]).
+  Future<bool> marcarComoLeida(Map<String, dynamic> notificacion) async {
+    final id = notificacion['id_notificacion'];
+
+    // Cambio optimista: desaparece del panel y el badge descuenta de inmediato.
+    final idx = notificaciones.indexWhere((n) => n['id_notificacion'] == id);
+    if (idx >= 0) {
+      notificaciones.removeAt(idx);
+    }
+
+    if (id == null) return true;
+
+    try {
+      await _supabase
+          .from('notificacion')
+          .update({'leida': true})
+          .eq('id_notificacion', id);
+      debugPrint('[CuniTech][Notif] notificación $id marcada como leída');
+      return true;
+    } catch (e) {
+      logger.e('No se pudo marcar la notificación como leída', error: e);
+      return false;
     }
   }
 
