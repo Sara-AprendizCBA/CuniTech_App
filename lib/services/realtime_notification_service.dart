@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/utils/logger.dart';
+import 'notification_service.dart';
 
 /// Escucha en tiempo real la tabla `notificacion` de Supabase y mantiene
 /// una lista reactiva con las alertas del usuario autenticado.
@@ -65,13 +66,33 @@ class RealtimeNotificationService extends GetxService {
 
   void _mostrarSnackbar(Map<String, dynamic> notificacion) {
     final mensaje = (notificacion['mensaje'] as String?)?.trim();
+    final texto = mensaje != null && mensaje.isNotEmpty
+        ? mensaje
+        : 'Tienes una nueva notificación';
 
+    // Primero se intenta la notificación nativa del sistema; si el permiso
+    // está denegado o algo falla, se recurre al Snackbar de la app.
+    final rawId = notificacion['id_notificacion'];
+    final id = rawId == null
+        ? DateTime.now().millisecondsSinceEpoch & 0x7fffffff
+        : rawId.toString().hashCode & 0x7fffffff;
+
+    NotificationService()
+        .showNotification(id: id, title: 'Nueva Alerta', body: texto)
+        .then((ok) {
+          if (!ok) _snackbarFallback(texto);
+        })
+        .catchError((Object e) {
+          logger.e('No se pudo mostrar la alerta nativa', error: e);
+          _snackbarFallback(texto);
+        });
+  }
+
+  void _snackbarFallback(String texto) {
     try {
       Get.snackbar(
         'Nueva Alerta',
-        mensaje != null && mensaje.isNotEmpty
-            ? mensaje
-            : 'Tienes una nueva notificación',
+        texto,
         snackPosition: SnackPosition.TOP,
         duration: const Duration(seconds: 5),
       );

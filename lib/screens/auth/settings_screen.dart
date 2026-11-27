@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../core/utils/app_snackbar.dart';
+import '../../services/notification_service.dart';
 
 /// Preferencias locales persistentes de la aplicación.
 ///
@@ -96,6 +97,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!mounted) return;
     if (changed == true) {
       AppSnackbar.success(context, 'Contraseña actualizada correctamente');
+    }
+  }
+
+  /// Envía una notificación nativa de prueba. Si el usuario deniega el
+  /// permiso se muestra un Snackbar de error.
+  Future<void> _probarNotificacion() async {
+    final service = NotificationService();
+    await service.init();
+
+    final granted =
+        service.permissionGranted || await service.requestPermission();
+
+    if (!mounted) return;
+    if (!granted) {
+      AppSnackbar.error(
+        context,
+        'Permiso de notificaciones denegado. Actívalo en los ajustes del sistema.',
+      );
+      return;
+    }
+
+    final ok = await service.showNotification(
+      id: 9001,
+      title: 'CUNITECH',
+      body: '¡Notificaciones nativas funcionando correctamente!',
+      payload: 'test',
+    );
+
+    if (!mounted) return;
+    if (ok) {
+      AppSnackbar.success(context, 'Notificación de prueba enviada');
+    } else {
+      AppSnackbar.error(context, 'No se pudo mostrar la notificación');
     }
   }
 
@@ -194,6 +228,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
           setState(() => _notifVacunas = value);
           AppPreferences.setNotifVacunas(value);
         },
+      ),
+      _clickableTile(
+        context,
+        icon: Icons.notifications_active_outlined,
+        title: 'Probar Notificación',
+        subtitle: 'Envía una alerta nativa del sistema',
+        onTap: _probarNotificacion,
       ),
     ]);
   }

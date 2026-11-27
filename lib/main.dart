@@ -35,8 +35,23 @@ void main() async {
   runApp(const CunitechApp());
 
   WidgetsBinding.instance.addPostFrameCallback((_) {
-    unawaited(NotificationService().init());
+    unawaited(_initNotificaciones());
   });
+}
+
+/// Inicializa las notificaciones nativas y avisa con un Snackbar si el
+/// usuario deniega el permiso (en web/Windows no hay permiso que negar).
+Future<void> _initNotificaciones() async {
+  await NotificationService().init();
+
+  if (NotificationService().permissionGranted) return;
+
+  Get.snackbar(
+    'Notificaciones bloqueadas',
+    'Otorga el permiso de notificaciones para recibir alertas.',
+    snackPosition: SnackPosition.TOP,
+    duration: const Duration(seconds: 5),
+  );
 }
 
 // Cliente global de Supabase
