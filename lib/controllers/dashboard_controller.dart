@@ -283,7 +283,8 @@ class DashboardController extends GetxController {
           .from('conejo')
           .select()
           .eq('reproductive_status', 'Gestante')
-          .lt('mating_date', _dateOnly(overdueCutoff));
+          .lt('mating_date', _dateOnly(overdueCutoff))
+          .not('estado', 'eq', 'Muerto');
 
       final unpalpatedBirths = await supabase
           .from('conejo')
@@ -291,16 +292,16 @@ class DashboardController extends GetxController {
           .eq('reproductive_status', 'Servida')
           .lte('mating_date', _dateOnly(palpationCutoff));
 
-      overduePregnancies.assignAll(
-        (overdueRows as List)
-            .map((row) => Rabbit.fromJson(row as Map<String, dynamic>))
-            .toList(),
-      );
+      final overdueList = (overdueRows as List)
+          .map((row) => Rabbit.fromJson(row as Map<String, dynamic>))
+          .where((r) => r.healthStatus.toLowerCase() != 'muerto')
+          .toList();
+      overduePregnancies.assignAll(overdueList);
       alerts.value =
           baseAlertCount +
           upcomingBirths.length +
           birthsToday.length +
-          overdueRows.length +
+          overdueList.length +
           unpalpatedBirths.length +
           tratamientosProximos;
     } catch (e) {
