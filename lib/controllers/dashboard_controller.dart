@@ -113,10 +113,11 @@ class DashboardController extends GetxController {
             'Lactante',
           ])
           .neq('estado', 'Vendida')
+          .not('estado', 'eq', 'Muerto')
           .order('nombre');
       final active = (rows as List)
           .map((row) => Rabbit.fromJson(row as Map<String, dynamic>))
-          .where((r) => r.healthStatus.toLowerCase() != 'muerto')
+          .where((r) => r.healthStatus.trim().toLowerCase() != 'muerto')
           .toList();
       activeRabbits.assignAll(active);
     } catch (e) {
@@ -209,6 +210,7 @@ class DashboardController extends GetxController {
 
     // Alerta: conejos no alimentados recientemente (más de 2 días)
     final notFedRabbits = rabbitController.rabbits.where((r) {
+      if (r.healthStatus.trim().toLowerCase() == 'muerto') return false;
       if (r.lastFeedingDate == null) return true;
       final daysSinceFeeding = DateTime.now()
           .difference(r.lastFeedingDate!)
@@ -294,7 +296,7 @@ class DashboardController extends GetxController {
 
       final overdueList = (overdueRows as List)
           .map((row) => Rabbit.fromJson(row as Map<String, dynamic>))
-          .where((r) => r.healthStatus.toLowerCase() != 'muerto')
+          .where((r) => r.healthStatus.trim().toLowerCase() != 'muerto')
           .toList();
       overduePregnancies.assignAll(overdueList);
       alerts.value =
@@ -305,6 +307,7 @@ class DashboardController extends GetxController {
           unpalpatedBirths.length +
           tratamientosProximos;
     } catch (e) {
+      overduePregnancies.clear();
       debugPrint('Error loading reproductive alerts: $e');
       alerts.value = baseAlertCount + tratamientosProximos;
     }
@@ -312,20 +315,21 @@ class DashboardController extends GetxController {
 
   /// Obtener próximo parto esperado
   Rabbit? getNextExpectedBirth() {
-    if (overduePregnancies.isNotEmpty) {
-      final overdue = overduePregnancies.toList()
-        ..sort(
-          (a, b) => (a.matingDate ?? DateTime.now()).compareTo(
-            b.matingDate ?? DateTime.now(),
-          ),
-        );
-      return overdue.first;
-    }
+    final overdue = overduePregnancies
+        .where((r) => r.healthStatus.trim().toLowerCase() != 'muerto')
+        .toList()
+      ..sort(
+        (a, b) => (a.matingDate ?? DateTime.now()).compareTo(
+          b.matingDate ?? DateTime.now(),
+        ),
+      );
+    if (overdue.isNotEmpty) return overdue.first;
 
     final gestating =
         activeRabbits
             .where(
               (rabbit) =>
+                  rabbit.healthStatus.trim().toLowerCase() != 'muerto' &&
                   rabbit.gender == 'Hembra' &&
                   rabbit.reproductiveStatus == 'Gestante' &&
                   rabbit.expectedBirthDate != null,
@@ -335,54 +339,5 @@ class DashboardController extends GetxController {
             (a, b) => a.expectedBirthDate!.compareTo(b.expectedBirthDate!),
           );
     return gestating.isEmpty ? null : gestating.first;
-  }
-
-  /// Obtener conejos enfermos
-  List<Rabbit> getSickRabbits() {
-    return rabbitController.rabbits
-        .where((r) =>
-            r.healthStatus.contains('Tratamiento') &&
-            r.healthStatus.toLowerCase() != 'muerto')
-        .toList();
-  }
-
-  /// Obtener estadísticas rápidas
-  Map<String, dynamic> getQuickStats() {
-    return {
-      'total_rabbits': totalRabbits.value,
-      'total_births': totalBirths.value,
-      'survival_rate': survivalRate.value,
-      'alerts': alerts.value,
-      'active_rabbits': activeRabbits.length,
-      'sick_rabbits': getSickRabbits().length,
-      'total_kits': kitController.kits.length,
-    };
-  }
-
-  /// Refrescar datos (pull to refresh)
-  Future<void> refreshData() async {
-    await loadDashboardData();
-  }
-
-  /// Obtener datos de un conejo específico con su historial
-  Future<Map<String, dynamic>> getRabbitDetails(String rabbitId) async {
-    final rabbit = rabbitController.getRabbitById(rabbitId);
-    if (rabbit == null) return {};
-
-    final births = await birthController.getBirthsByMother(rabbitId);
-    final kits = await kitController.getKitsByMother(rabbitId);
-
-    return {
-      'rabbit': rabbit,
-      'births': births,
-      'kits': kits,
-      'total_births': births.length,
-      'total_kits': kits.length,
-      'avg_survival_rate': births.isNotEmpty
-          ? (births.fold<int>(0, (sum, b) => sum + b.survivalRate) /
-                    births.length)
-                .toStringAsFixed(1)
-          : '0',
-    };
   }
 }
