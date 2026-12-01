@@ -109,7 +109,8 @@ class ReproduccionController extends GetxController {
     try {
       final data = await Supabase.instance.client
           .from('conejo')
-          .select('id_conejo, chapeta, genero, reproductive_status');
+          .select('id_conejo, chapeta, genero, reproductive_status, estado')
+          .not('estado', 'eq', 'Muerto');
 
       debugPrint('=== CONEJOS CARGADOS ===');
       debugPrint('Total: ${(data as List).length}');

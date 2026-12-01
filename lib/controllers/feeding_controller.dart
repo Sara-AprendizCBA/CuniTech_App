@@ -62,8 +62,9 @@ class FeedingController extends GetxController {
     try {
       final data = await Supabase.instance.client
           .from('conejo')
-          .select('cage_number')
-          .not('cage_number', 'is', null);
+          .select('cage_number, estado')
+          .not('cage_number', 'is', null)
+          .not('estado', 'eq', 'Muerto');
 
       final jaulas = (data as List)
           .map((e) => e['cage_number'] as String?)

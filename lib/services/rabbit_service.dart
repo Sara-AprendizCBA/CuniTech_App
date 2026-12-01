@@ -1,4 +1,5 @@
 import 'package:image_picker/image_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/utils/logger.dart';
 import '../models/rabbit.dart';
@@ -65,13 +66,31 @@ class RabbitService {
     }
   }
 
+  /// Conejos vivos (excluye estado Muerto) para listas operativas/dropdowns
+  Future<List<Rabbit>> getActiveRabbits() async {
+    try {
+      final response = await _supabase
+          .from(_tableName)
+          .select()
+          .not('estado', 'eq', 'Muerto')
+          .order(_idColumn);
+      return (response as List)
+          .map((json) => Rabbit.fromJson(json as Map<String, dynamic>))
+          .toList();
+    } catch (e) {
+      logger.e('Error obteniendo conejos activos', error: e);
+      rethrow;
+    }
+  }
+
   /// Conejas (hembras)
   Future<List<Rabbit>> getBreedersOnly() async {
     try {
       final response = await _supabase
           .from(_tableName)
           .select()
-          .eq('genero', 'Hembra');
+          .eq('genero', 'Hembra')
+          .not('estado', 'eq', 'Muerto');
       return (response as List)
           .map((json) => Rabbit.fromJson(json as Map<String, dynamic>))
           .toList();
@@ -91,7 +110,8 @@ class RabbitService {
           .single();
       return Rabbit.fromJson(response);
     } catch (e) {
-      logger.e('Error creando conejo', error: e);
+      debugPrint('ERROR SUPABASE: $e');
+      logger.e('Error guardando conejo', error: e);
       rethrow;
     }
   }
@@ -107,7 +127,8 @@ class RabbitService {
           .single();
       return Rabbit.fromJson(response);
     } catch (e) {
-      logger.e('Error actualizando conejo', error: e);
+      debugPrint('ERROR SUPABASE: $e');
+      logger.e('Error guardando conejo', error: e);
       rethrow;
     }
   }

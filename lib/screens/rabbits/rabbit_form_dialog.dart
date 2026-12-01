@@ -386,7 +386,7 @@ class _RabbitFormDialogState extends State<RabbitFormDialog> {
         birthDate: _birthDate!,
         weightKg: weightText.isEmpty ? 0 : double.parse(weightText),
         healthStatus: _state,
-        fechaMuerte: _fechaMuerte,
+        fechaMuerte: _state == 'Muerto' ? _fechaMuerte : null,
         farmId: _farmId!,
         motherId: _motherId,
         fatherId: _fatherId,

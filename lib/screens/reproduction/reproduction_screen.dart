@@ -1561,7 +1561,7 @@ class _MatingFormDialogState extends State<_MatingFormDialog> {
                     labelText: 'Coneja',
                     prefixIcon: Icon(Icons.pets_rounded),
                   ),
-                  items: widget.controller.conejas.map((rabbit) {
+                  items: widget.controller.conejas.where((rabbit) => (rabbit['estado']?.toString() ?? '') != 'Muerto').map((rabbit) {
                     final id = rabbit['id_conejo'] as int;
                     return DropdownMenuItem(
                       value: id,
@@ -1586,7 +1586,7 @@ class _MatingFormDialogState extends State<_MatingFormDialog> {
                       value: _sinMacho,
                       child: Text('Sin registrar'),
                     ),
-                    ...widget.controller.machos.map((rabbit) {
+                    ...widget.controller.machos.where((rabbit) => (rabbit['estado']?.toString() ?? '') != 'Muerto').map((rabbit) {
                       final id = rabbit['id_conejo'] as int;
                       return DropdownMenuItem(
                         value: id,
