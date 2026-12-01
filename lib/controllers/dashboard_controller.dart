@@ -350,7 +350,7 @@ class DashboardController extends GetxController {
         .toList();
   }
 
-  /// Obtener estadÃ­sticas rÃ¡pidas
+  /// Obtener estadisticas rapidas
   Map<String, dynamic> getQuickStats() {
     return {
       'total_rabbits': totalRabbits.value,
@@ -368,7 +368,7 @@ class DashboardController extends GetxController {
     await loadDashboardData();
   }
 
-  /// Obtener datos de un conejo especÃ­fico con su historial
+  /// Obtener datos de un conejo especifico con su historial
   Future<Map<String, dynamic>> getRabbitDetails(String rabbitId) async {
     final rabbit = rabbitController.getRabbitById(rabbitId);
     if (rabbit == null) return {};
