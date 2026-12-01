@@ -33,13 +33,26 @@ class ReproduccionService {
           : item.copyWith(
               fechaProbableParto: calcularProbableParto(item.fechaMonta),
             );
-      final data = actualizada.toJson()..['user_id'] = _userId;
-      await supabase.from('reproduccion').insert(data);
+      final data = actualizada.toJson()
+        ..['user_id'] = _userId
+        ..['estado'] = (actualizada.estado == 'Gestante') ? 'Gestante' : 'Servida';
+      // Fechas como string 'YYYY-MM-DD' (no DateTime) para PostgreSQL.
+      data['fecha_monta'] = _dateToJson(actualizada.fechaMonta);
+      if (actualizada.fechaPalpacion != null) {
+        data['fecha_palpacion'] = _dateToJson(actualizada.fechaPalpacion!);
+      }
+      try {
+        await supabase.from('reproduccion').insert(data);
+      } catch (e) {
+        debugPrint('ERROR EXACTO AL GUARDAR MONTA: ${e.toString()}');
+        logger.e('Error guardando monta', error: e);
+        rethrow;
+      }
       await _syncConejoStatus(actualizada);
       return true;
     } catch (e) {
       logger.e('Error creating reproduction', error: e);
-      return false;
+      rethrow;
     }
   }
 

@@ -1946,23 +1946,36 @@ class _MatingFormDialogState extends State<_MatingFormDialog> {
           : _notesController.text.trim(),
     );
     final existing = widget.existing;
-    final ok = existing == null
-        ? await widget.controller.createMonta(item)
-        : await widget.controller.updateReproduccion(
-            existing.idReproduccion!,
-            item,
-          );
-    if (!mounted) return;
-    if (ok) {
-      navigator.pop();
-    } else {
-      setState(() => _saving = false);
-      AppSnackbar.error(
-        context,
-        existing == null
-            ? 'Error al registrar la monta'
-            : 'Error al actualizar la monta',
-      );
+    var closed = false;
+    try {
+      final ok = existing == null
+          ? await widget.controller.createMonta(item)
+          : await widget.controller.updateReproduccion(
+              existing.idReproduccion!,
+              item,
+            );
+      if (!mounted) return;
+      if (ok) {
+        navigator.pop();
+        closed = true;
+      } else {
+        AppSnackbar.error(
+          context,
+          existing == null
+              ? 'Error al registrar la monta'
+              : 'Error al actualizar la monta',
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _error = e.toString());
+        AppSnackbar.error(
+          context,
+          '${existing == null ? 'Error al registrar la monta' : 'Error al actualizar la monta'}: ${e.toString()}',
+        );
+      }
+    } finally {
+      if (mounted && !closed) setState(() => _saving = false);
     }
   }
 }
