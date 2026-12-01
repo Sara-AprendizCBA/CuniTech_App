@@ -175,10 +175,12 @@ class ReproduccionService {
   }) async {
     final madre = await supabase
         .from('conejo')
-        .select('chapeta')
+        .select('chapeta, raza, id_granja')
         .eq('id_conejo', reproduccion.idConeja)
         .single();
     final chapetaMadre = madre['chapeta'] as String? ?? 'SIN-ID';
+    final razaMadre = madre['raza'] as String? ?? '';
+    final idGranjaMadre = madre['id_granja'] as int?;
 
     final partos = await supabase
         .from('reproduccion')
@@ -230,6 +232,67 @@ class ReproduccionService {
         'age_days': 0,
         'user_id': _userId,
       });
+    }
+
+    await _crearConejosDeCrias(
+      birthId: birthId,
+      reproduccion: reproduccion,
+      chapetaMadre: chapetaMadre,
+      razaMadre: razaMadre,
+      idGranja: idGranjaMadre,
+      fechaParto: fechaParto,
+    );
+  }
+
+  Future<void> _crearConejosDeCrias({
+    required String birthId,
+    required Reproduccion reproduccion,
+    required String chapetaMadre,
+    required String razaMadre,
+    required int? idGranja,
+    required DateTime fechaParto,
+  }) async {
+    try {
+      final kits = await supabase
+          .from('kits')
+          .select('id, kit_numero, estado_nacimiento')
+          .eq('birth_id', birthId)
+          .eq('estado_nacimiento', 'Vivo');
+      final liveKits = (kits as List).cast<Map<String, dynamic>>();
+      if (liveKits.isEmpty) return;
+
+      final existentes = await supabase
+          .from('conejo')
+          .select('chapeta')
+          .eq('mother_id', reproduccion.idConeja)
+          .ilike('chapeta', '$chapetaMadre-HIJO%');
+      var hijoNum = (existentes as List).length;
+
+      final fechaStr = _dateToJson(fechaParto);
+
+      for (var i = 0; i < liveKits.length; i++) {
+        hijoNum++;
+        final chapeta = '$chapetaMadre-HIJO$hijoNum';
+        try {
+          await supabase.from('conejo').insert({
+            'chapeta': chapeta,
+            'genero': 'Desconocido',
+            'raza': razaMadre,
+            'fecha_nacimiento': fechaStr,
+            'estado': 'Saludable',
+            'mother_id': reproduccion.idConeja,
+            'father_id': reproduccion.idConejopadre,
+            'id_granja': idGranja,
+            'fecha_ingreso': fechaStr,
+            'reproductive_status': 'Vacía',
+            'user_id': _userId,
+          });
+        } catch (e) {
+          logger.e('No se pudo crear conejo desde cria viva', error: e);
+        }
+      }
+    } catch (e) {
+      logger.e('No se pudieron crear conejos desde crias vivas', error: e);
     }
   }
 
