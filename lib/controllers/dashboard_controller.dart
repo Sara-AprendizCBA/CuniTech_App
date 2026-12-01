@@ -340,4 +340,53 @@ class DashboardController extends GetxController {
           );
     return gestating.isEmpty ? null : gestating.first;
   }
+
+  /// Obtener conejos enfermos
+  List<Rabbit> getSickRabbits() {
+    return rabbitController.rabbits
+        .where((r) =>
+            r.healthStatus.contains('Tratamiento') &&
+            r.healthStatus.toLowerCase() != 'muerto')
+        .toList();
+  }
+
+  /// Obtener estadÃ­sticas rÃ¡pidas
+  Map<String, dynamic> getQuickStats() {
+    return {
+      'total_rabbits': totalRabbits.value,
+      'total_births': totalBirths.value,
+      'survival_rate': survivalRate.value,
+      'alerts': alerts.value,
+      'active_rabbits': activeRabbits.length,
+      'sick_rabbits': getSickRabbits().length,
+      'total_kits': kitController.kits.length,
+    };
+  }
+
+  /// Refrescar datos (pull to refresh)
+  Future<void> refreshData() async {
+    await loadDashboardData();
+  }
+
+  /// Obtener datos de un conejo especÃ­fico con su historial
+  Future<Map<String, dynamic>> getRabbitDetails(String rabbitId) async {
+    final rabbit = rabbitController.getRabbitById(rabbitId);
+    if (rabbit == null) return {};
+
+    final births = await birthController.getBirthsByMother(rabbitId);
+    final kits = await kitController.getKitsByMother(rabbitId);
+
+    return {
+      'rabbit': rabbit,
+      'births': births,
+      'kits': kits,
+      'total_births': births.length,
+      'total_kits': kits.length,
+      'avg_survival_rate': births.isNotEmpty
+          ? (births.fold<int>(0, (sum, b) => sum + b.survivalRate) /
+                    births.length)
+                .toStringAsFixed(1)
+          : '0',
+    };
+  }
 }
