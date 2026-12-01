@@ -55,6 +55,7 @@ class _RabbitFormDialogState extends State<RabbitFormDialog> {
   late String _gender;
   late String _state;
   DateTime? _birthDate;
+  DateTime? _fechaMuerte;
   DateTime? _identificationEntryDate;
   int? _farmId;
   int? _motherId;
@@ -99,6 +100,7 @@ class _RabbitFormDialogState extends State<RabbitFormDialog> {
     _isActiveBreeder = r?.isActiveBreeder ?? true;
 
     _state = r?.healthStatus ?? 'Saludable';
+    _fechaMuerte = r?.fechaMuerte;
     if (_state.isEmpty) _state = 'Saludable';
     if (!_states.contains(_state)) _states.add(_state);
 
@@ -347,6 +349,10 @@ class _RabbitFormDialogState extends State<RabbitFormDialog> {
       AppSnackbar.warning(context, 'Selecciona la fecha de nacimiento');
       return;
     }
+    if (_state == 'Muerto' && _fechaMuerte == null) {
+      AppSnackbar.warning(context, 'Selecciona la fecha de muerte');
+      return;
+    }
     setState(() => _saving = true);
     final navigator = Navigator.of(context);
 
@@ -380,6 +386,7 @@ class _RabbitFormDialogState extends State<RabbitFormDialog> {
         birthDate: _birthDate!,
         weightKg: weightText.isEmpty ? 0 : double.parse(weightText),
         healthStatus: _state,
+        fechaMuerte: _fechaMuerte,
         farmId: _farmId!,
         motherId: _motherId,
         fatherId: _fatherId,
@@ -697,8 +704,33 @@ class _RabbitFormDialogState extends State<RabbitFormDialog> {
                             DropdownMenuItem(value: state, child: Text(state)),
                       )
                       .toList(),
-                  onChanged: (value) => setState(() => _state = value!),
+                  onChanged: (value) {
+                    setState(() {
+                      _state = value!;
+                      if (_state != 'Muerto') {
+                        _fechaMuerte = null;
+                      }
+                    });
+                  },
                 ),
+                if (_state == 'Muerto') ...[
+                  const SizedBox(height: 12),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.cake_rounded),
+                    title: const Text('Fecha de muerte *'),
+                    subtitle: Text(_fmt(_fechaMuerte)),
+                    onTap: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: _fechaMuerte ?? DateTime.now(),
+                        firstDate: DateTime(2015),
+                        lastDate: DateTime.now(),
+                      );
+                      if (picked != null) setState(() => _fechaMuerte = picked);
+                    },
+                  ),
+                ],
                 const SizedBox(height: 12),
                 FutureBuilder<List<Map<String, dynamic>>>(
                   future: _farmsFuture,

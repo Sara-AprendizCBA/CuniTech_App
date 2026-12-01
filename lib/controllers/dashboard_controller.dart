@@ -114,11 +114,11 @@ class DashboardController extends GetxController {
           ])
           .neq('estado', 'Vendida')
           .order('nombre');
-      activeRabbits.assignAll(
-        (rows as List)
-            .map((row) => Rabbit.fromJson(row as Map<String, dynamic>))
-            .toList(),
-      );
+      final active = (rows as List)
+          .map((row) => Rabbit.fromJson(row as Map<String, dynamic>))
+          .where((r) => r.healthStatus.toLowerCase() != 'muerto')
+          .toList();
+      activeRabbits.assignAll(active);
     } catch (e) {
       activeRabbits.clear();
       debugPrint('Error loading active rabbits: $e');
@@ -168,7 +168,9 @@ class DashboardController extends GetxController {
 
     // Conejos en tratamiento
     healthAlerts.value = rabbitController.rabbits
-        .where((r) => r.healthStatus.contains('Tratamiento'))
+        .where((r) =>
+            r.healthStatus.contains('Tratamiento') &&
+            r.healthStatus.toLowerCase() != 'muerto')
         .length;
 
     // Próximos partos esperados
@@ -199,7 +201,9 @@ class DashboardController extends GetxController {
 
     // Alerta: conejos enfermos
     final sickRabbits = rabbitController.rabbits
-        .where((r) => r.healthStatus.contains('Tratamiento'))
+        .where((r) =>
+            r.healthStatus.contains('Tratamiento') &&
+            r.healthStatus.toLowerCase() != 'muerto')
         .length;
     alertCount += sickRabbits;
 
@@ -335,7 +339,9 @@ class DashboardController extends GetxController {
   /// Obtener conejos enfermos
   List<Rabbit> getSickRabbits() {
     return rabbitController.rabbits
-        .where((r) => r.healthStatus.contains('Tratamiento'))
+        .where((r) =>
+            r.healthStatus.contains('Tratamiento') &&
+            r.healthStatus.toLowerCase() != 'muerto')
         .toList();
   }
 

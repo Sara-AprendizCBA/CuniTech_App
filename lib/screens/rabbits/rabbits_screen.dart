@@ -468,6 +468,11 @@ class _RabbitCard extends StatelessWidget {
                         icon: Icons.monitor_weight_outlined,
                         label: '${rabbit.weightKg} kg',
                       ),
+                    if (rabbit.fechaMuerte != null)
+                      _InfoChip(
+                        icon: Icons.dangerous,
+                        label: 'Fecha de muerte: ${rabbit.fechaMuerte!.day}/${rabbit.fechaMuerte!.month}/${rabbit.fechaMuerte!.year}',
+                      ),
                   ],
                 ),
               ],
@@ -520,7 +525,10 @@ class _HealthBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isHealthy = status.toLowerCase() == 'saludable';
-    final color = isHealthy ? AppTheme.success : AppTheme.warning;
+    final bool isDead = status.toLowerCase() == 'muerto';
+    final color = isDead
+        ? AppTheme.danger
+        : (isHealthy ? AppTheme.success : AppTheme.warning);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
