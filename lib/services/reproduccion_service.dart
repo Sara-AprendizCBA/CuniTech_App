@@ -265,11 +265,11 @@ class ReproduccionService {
       final fechaStr = _dateToJson(fechaParto);
 
       for (var i = 0; i < liveKits.length; i++) {
-        final chapeta = '$chapetaMadre-HIJO-${DateTime.now().millisecondsSinceEpoch}';
+        final chapeta = 'H${DateTime.now().millisecondsSinceEpoch.toString().substring(8)}';
         try {
           await supabase.from('conejo').insert({
             'chapeta': chapeta,
-            'genero': 'Desconocido',
+            'genero': 'Indefinido',
             'raza': razaMadre.trim().isEmpty ? 'Otra' : razaMadre.trim(),
             'fecha_nacimiento': fechaStr,
             'estado': 'Saludable',
