@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/utils/logger.dart';
+import '../services/notification_service.dart';
 import '../services/realtime_notification_service.dart';
 
 class AuthController extends GetxController {
@@ -86,6 +87,9 @@ class AuthController extends GetxController {
     }
 
     _iniciarNotificacionesRealtime(authUser.id);
+
+    // Programar alertas de partos/palpaciones (no duplicar al reabrir la app).
+    unawaited(NotificationService().programarAlertasPendientes());
 
     // Nada que hacer si ya está cargado o cargándose este mismo usuario.
     if (_loadingUserId == authUser.id) return;

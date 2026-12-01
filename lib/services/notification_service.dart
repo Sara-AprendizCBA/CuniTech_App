@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -266,6 +267,126 @@ class NotificationService {
       return false;
     }
   }
+
+  /// Programa notificaciones para parttos y palpaciones proximas.
+  ///
+  /// Consulta `conejo` buscando conejas `Gestante` (por `estado` o por
+  /// `reproductive_status`). Si faltan exactamente 1 o 2 dias para
+  /// `expected_birth_date` (parto) o `palpation_date` (palpacion), programa
+  /// una notificacion. Cancela las anteriores y usa IDs unicos por conejo
+  /// para no duplicar al reabrir la app.
+  Future<void> programarAlertasPendientes() async {
+    final supabase = Supabase.instance.client;
+    if (supabase.auth.currentUser == null) return;
+
+    try {
+      // Evitar duplicados: limpiar lo programado antes.
+      await cancelAll();
+
+      final rows = await supabase
+          .from('conejo')
+          .select(
+            'id_conejo, chapeta, estado, reproductive_status, '
+            'expected_birth_date, palpation_date',
+          )
+          .not('estado', 'eq', 'Muerto');
+
+      final hoy = _dateOnly(DateTime.now());
+
+      for (final raw in (rows as List).cast<Map<String, dynamic>>()) {
+        if (!_esGestante(raw)) continue;
+
+        final chapeta = raw['chapeta']?.toString().trim();
+        final chapetaVisible = (chapeta == null || chapeta.isEmpty) ? 'Sin ID' : chapeta;
+        final idConejo = raw['id_conejo'];
+        final parto = _parseDate(raw['expected_birth_date']);
+        final palpacion = _parseDate(raw['palpation_date']);
+
+        await _programarSiProximo(
+          idConejo: idConejo,
+          chapeta: chapetaVisible,
+          fecha: parto,
+          hoy: hoy,
+          kind: 'parto',
+          titulo: 'Parto Próximo',
+          accion: 'parto',
+        );
+        await _programarSiProximo(
+          idConejo: idConejo,
+          chapeta: chapetaVisible,
+          fecha: palpacion,
+          hoy: hoy,
+          kind: 'palpacion',
+          titulo: 'Palpación Próxima',
+          accion: 'palpación',
+        );
+      }
+    } catch (e) {
+      debugPrint('programarAlertasPendientes ERROR: ${e.toString()}');
+    }
+  }
+
+  bool _esGestante(Map<String, dynamic> raw) {
+    final estado = raw['estado']?.toString().trim().toLowerCase();
+    final repro = raw['reproductive_status']?.toString().trim().toLowerCase();
+    if (estado == 'muerto') return false;
+    return estado == 'gestante' || repro == 'gestante';
+  }
+
+  Future<void> _programarSiProximo({
+    required dynamic idConejo,
+    required String chapeta,
+    required DateTime? fecha,
+    required DateTime hoy,
+    required String kind,
+    required String titulo,
+    required String accion,
+  }) async {
+    if (fecha == null) return;
+
+    final eventDate = _dateOnly(fecha);
+    final dias = eventDate.difference(hoy).inDays;
+    if (dias != 1 && dias != 2) return;
+
+    // Hora exacta de la notificacion (zonedSchedule, incluso con la app cerrada).
+    const hora = 8; // 8:00 AM
+    final now = DateTime.now();
+    final DateTime scheduledDate;
+    if (dias == 2) {
+      // Faltan 2 dias -> sonar manana a las 8:00 AM (1 dia antes del evento).
+      final manana = hoy.add(const Duration(days: 1));
+      scheduledDate = DateTime(manana.year, manana.month, manana.day, hora);
+    } else {
+      // Falta 1 dia -> sonar hoy a las 8:00 AM; si ya paso, de inmediato.
+      final hoy8 = DateTime(hoy.year, hoy.month, hoy.day, hora);
+      scheduledDate = now.isBefore(hoy8)
+          ? hoy8
+          : now.add(const Duration(seconds: 1));
+    }
+
+    final cuerpo = 'La coneja $chapeta tiene $accion en $dias días';
+    await scheduleNotification(
+      id: _alertaId(idConejo, chapeta, kind, dias),
+      title: titulo,
+      body: cuerpo,
+      scheduledDate: scheduledDate,
+    );
+  }
+
+  int _alertaId(dynamic idConejo, String chapeta, String kind, int dias) {
+    final base = idConejo?.toString() ?? chapeta;
+    final kindSalt = kind == 'parto' ? 0 : 1;
+    var hash = 17;
+    for (final code in '$base|$kind|$dias'.codeUnits) {
+      hash = (hash * 31 + code) & 0x7fffffff;
+    }
+    return (hash + kindSalt) & 0x7fffffff;
+  }
+
+  static DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+
+  static DateTime? _parseDate(dynamic v) =>
+      v == null ? null : DateTime.tryParse(v.toString())?.toLocal();
 
   Future<void> cancelAll() async {
     if (kIsWeb) {
