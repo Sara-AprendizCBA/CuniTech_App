@@ -150,6 +150,7 @@ class RabbitController extends GetxController {
     'Saludable',
     'En Tratamiento',
     'Enfermo',
+    'Muerto',
   ];
 
   static const List<String> generosFiltro = ['Todos', 'Macho', 'Hembra'];

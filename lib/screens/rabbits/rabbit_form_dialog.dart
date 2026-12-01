@@ -51,7 +51,7 @@ class _RabbitFormDialogState extends State<RabbitFormDialog> {
   late TextEditingController _razaCtrl;
 
   final List<String> _genders = ['Macho', 'Hembra'];
-  final List<String> _states = ['Saludable', 'En Tratamiento', 'Enfermo'];
+  final List<String> _states = ['Saludable', 'En Tratamiento', 'Enfermo', 'Muerto'];
   late String _gender;
   late String _state;
   DateTime? _birthDate;

@@ -31,6 +31,7 @@ class Rabbit {
   final DateTime? palpationDate;
   final DateTime? maxBirthDate;
   final DateTime? nextMatingDate;
+  final DateTime? fechaMuerte;
 
   // Campos que NO están en la tabla (los usan otras pantallas, no se guardan)
   final DateTime? lastFeedingDate;
@@ -71,6 +72,7 @@ class Rabbit {
     this.palpationDate,
     this.maxBirthDate,
     this.nextMatingDate,
+    this.fechaMuerte,
     this.lastFeedingDate,
     this.lastTreatmentDate,
     this.notes,
@@ -136,6 +138,7 @@ class Rabbit {
       palpationDate: _parseDate(json['palpation_date']),
       maxBirthDate: _parseDate(json['max_birth_date']),
       nextMatingDate: _parseDate(json['next_mating_date']),
+      fechaMuerte: _parseDate(json['fecha_muerte']),
     );
   }
 
@@ -180,6 +183,7 @@ class Rabbit {
       'next_mating_date': nextMatingDate == null
           ? null
           : _dateOnly(nextMatingDate!),
+      'fecha_muerte': fechaMuerte == null ? null : _dateOnly(fechaMuerte!),
     };
   }
 
@@ -234,6 +238,7 @@ class Rabbit {
     DateTime? palpationDate,
     DateTime? maxBirthDate,
     DateTime? nextMatingDate,
+    DateTime? fechaMuerte,
     DateTime? lastFeedingDate,
     DateTime? lastTreatmentDate,
     String? notes,
@@ -272,6 +277,7 @@ class Rabbit {
       palpationDate: palpationDate ?? this.palpationDate,
       maxBirthDate: maxBirthDate ?? this.maxBirthDate,
       nextMatingDate: nextMatingDate ?? this.nextMatingDate,
+      fechaMuerte: fechaMuerte ?? this.fechaMuerte,
       lastFeedingDate: lastFeedingDate ?? this.lastFeedingDate,
       lastTreatmentDate: lastTreatmentDate ?? this.lastTreatmentDate,
       notes: notes ?? this.notes,
@@ -281,6 +287,7 @@ class Rabbit {
   }
 
   String get statusColor {
+    if (healthStatus.toLowerCase().contains("muerto")) return "grey";
     if (healthStatus.contains("Saludable")) return "green";
     if (healthStatus.contains("Tratamiento")) return "orange";
     return "red";
