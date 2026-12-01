@@ -262,18 +262,10 @@ class ReproduccionService {
       final liveKits = (kits as List).cast<Map<String, dynamic>>();
       if (liveKits.isEmpty) return;
 
-      final existentes = await supabase
-          .from('conejo')
-          .select('chapeta')
-          .eq('mother_id', reproduccion.idConeja)
-          .ilike('chapeta', '$chapetaMadre-HIJO%');
-      var hijoNum = (existentes as List).length;
-
       final fechaStr = _dateToJson(fechaParto);
 
       for (var i = 0; i < liveKits.length; i++) {
-        hijoNum++;
-        final chapeta = '$chapetaMadre-HIJO$hijoNum';
+        final chapeta = '$chapetaMadre-HIJO-${DateTime.now().millisecondsSinceEpoch}';
         try {
           await supabase.from('conejo').insert({
             'chapeta': chapeta,
@@ -283,16 +275,16 @@ class ReproduccionService {
             'estado': 'Saludable',
             'mother_id': reproduccion.idConeja,
             'father_id': reproduccion.idConejopadre,
-            'id_granja': idGranja,
+            'id_granja': idGranja ?? 1,
             'fecha_ingreso': fechaStr,
             'reproductive_status': 'Vacía',
             'is_active_breeder': false,
             'placa_inventario': 'Sin placa',
-            'user_id': _userId,
+            'user_id': supabase.auth.currentUser!.id,
           });
         } catch (e) {
           logger.e('No se pudo crear conejo desde cria viva', error: e);
-            debugPrint('Error insertando cría: $e');
+            debugPrint('ERROR EXACTO AL INSERTAR CRÍA: ${e.toString()}');
         }
       }
     } catch (e) {
