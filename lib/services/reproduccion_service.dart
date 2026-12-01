@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/utils/logger.dart';
@@ -277,7 +278,7 @@ class ReproduccionService {
           await supabase.from('conejo').insert({
             'chapeta': chapeta,
             'genero': 'Desconocido',
-            'raza': razaMadre,
+            'raza': razaMadre.trim().isEmpty ? 'Otra' : razaMadre.trim(),
             'fecha_nacimiento': fechaStr,
             'estado': 'Saludable',
             'mother_id': reproduccion.idConeja,
@@ -285,10 +286,13 @@ class ReproduccionService {
             'id_granja': idGranja,
             'fecha_ingreso': fechaStr,
             'reproductive_status': 'Vacía',
+            'is_active_breeder': false,
+            'placa_inventario': 'Sin placa',
             'user_id': _userId,
           });
         } catch (e) {
           logger.e('No se pudo crear conejo desde cria viva', error: e);
+            debugPrint('Error insertando cría: $e');
         }
       }
     } catch (e) {

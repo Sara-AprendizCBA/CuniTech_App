@@ -8,6 +8,7 @@ import '../models/reproduccion.dart';
 import '../services/notification_service.dart';
 import '../services/reproduccion_service.dart';
 import 'reportes_controller.dart';
+import 'rabbit_controller.dart';
 
 class ReproduccionController extends GetxController {
   final _service = ReproduccionService();
@@ -268,6 +269,9 @@ class ReproduccionController extends GetxController {
     if (ok) {
       await loadAll();
       await _refreshReportesIfRegistered();
+      if (Get.isRegistered<RabbitController>()) {
+        await Get.find<RabbitController>().loadAllRabbits();
+      }
     }
     return ok;
   }
