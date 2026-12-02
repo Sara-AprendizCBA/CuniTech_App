@@ -9,10 +9,10 @@ import '../../core/theme/theme_controller.dart';
 import '../../core/utils/app_snackbar.dart';
 import '../../services/notification_service.dart';
 
-/// Preferencias locales persistentes de la aplicación.
+/// Preferencias locales persistentes de la aplicaci\u00f3n.
 ///
 /// Los valores se guardan en `SharedPreferences` (persistencia local, no en
-/// Supabase) y se exponen mediante getters estáticos para poder consultarlos
+/// Supabase) y se exponen mediante getters est\u00e1ticos para poder consultarlos
 /// desde cualquier parte de la app sin instanciar nada.
 class AppPreferences {
   AppPreferences._();
@@ -97,11 +97,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     if (!mounted) return;
     if (changed == true) {
-      AppSnackbar.success(context, 'Contraseña actualizada correctamente');
+      AppSnackbar.success(context, 'Contrase\u00f1a actualizada correctamente');
     }
   }
 
-  /// Envía una notificación nativa de prueba. Si el usuario deniega el
+  /// Env\u00eda una notificaci\u00f3n nativa de prueba. Si el usuario deniega el
   /// permiso se muestra un Snackbar de error.
   /// BLOQUE 3: alarma programada exacta en 2 minutos (zonedSchedule + exactAllowWhileIdle).
   Future<void> _probarEnDosMinutos() async {
@@ -115,7 +115,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!granted) {
       AppSnackbar.error(
         context,
-        'Permiso de notificaciones denegado. ActÃ­valo en los ajustes del sistema.',
+        'Permiso de notificaciones denegado. Act\u00edvalo en los ajustes del sistema.',
       );
       return;
     }
@@ -123,16 +123,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final ok = await service.scheduleNotification(
       id: 9002,
       title: 'CUNITECH',
-      body: 'Prueba: notificaciÃ³n programada (2 minutos)',
+      body: 'Prueba: notificaci\u00f3n programada (2 minutos)',
       scheduledDate: DateTime.now().add(const Duration(minutes: 2)),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
     );
 
     if (!mounted) return;
     if (ok) {
-      AppSnackbar.success(context, 'NotificaciÃ³n programada para dentro de 2 minutos');
+      AppSnackbar.success(context, 'Notificaci\u00f3n programada para dentro de 2 minutos');
     } else {
-      AppSnackbar.error(context, 'No se pudo programar la notificaciÃ³n');
+      AppSnackbar.error(context, 'No se pudo programar la notificaci\u00f3n');
     }
   }
 
@@ -147,7 +147,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!granted) {
       AppSnackbar.error(
         context,
-        'Permiso de notificaciones denegado. Actívalo en los ajustes del sistema.',
+        'Permiso de notificaciones denegado. Act\u00edvalo en los ajustes del sistema.',
       );
       return;
     }
@@ -155,15 +155,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final ok = await service.showNotification(
       id: 9001,
       title: 'CUNITECH',
-      body: '¡Notificaciones nativas funcionando correctamente!',
+      body: '\u00a1Notificaciones nativas funcionando correctamente!',
       payload: 'test',
     );
 
     if (!mounted) return;
     if (ok) {
-      AppSnackbar.success(context, 'Notificación de prueba enviada');
+      AppSnackbar.success(context, 'Notificaci\u00f3n de prueba enviada');
     } else {
-      AppSnackbar.error(context, 'No se pudo mostrar la notificación');
+      AppSnackbar.error(context, 'No se pudo mostrar la notificaci\u00f3n');
     }
   }
 
@@ -179,7 +179,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text('Configuración'),
+        title: const Text('Configuraci\u00f3n'),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(
@@ -198,7 +198,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _notificationsCard(context),
                 _sectionTitle(context, 'Seguridad'),
                 _securityCard(context),
-                _sectionTitle(context, 'Región'),
+                _sectionTitle(context, 'Regi\u00f3n'),
                 _languageCard(context),
                 _footer(context),
               ],
@@ -234,7 +234,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         context,
         icon: Icons.notifications_outlined,
         title: 'Notificaciones',
-        subtitle: 'Recordatorios de la aplicación',
+        subtitle: 'Recordatorios de la aplicaci\u00f3n',
         value: _notifEnabled,
         onChanged: (value) {
           setState(() => _notifEnabled = value);
@@ -245,7 +245,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         context,
         icon: Icons.child_care_outlined,
         title: 'Partos',
-        subtitle: 'Avisos de partos próximos',
+        subtitle: 'Avisos de partos pr\u00f3ximos',
         value: _notifPartos,
         onChanged: (value) {
           setState(() => _notifPartos = value);
@@ -256,7 +256,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         context,
         icon: Icons.vaccines_outlined,
         title: 'Vacunas',
-        subtitle: 'Avisos de vacunación',
+        subtitle: 'Avisos de vacunaci\u00f3n',
         value: _notifVacunas,
         onChanged: (value) {
           setState(() => _notifVacunas = value);
@@ -266,8 +266,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _clickableTile(
         context,
         icon: Icons.notifications_active_outlined,
-        title: 'Probar Notificación',
-        subtitle: 'Envía una alerta nativa del sistema',
+        title: 'Probar Notificaci\u00f3n',
+        subtitle: 'Env\u00eda una alerta nativa del sistema',
         onTap: _probarNotificacion,
       ),
       _clickableTile(
@@ -285,8 +285,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _clickableTile(
         context,
         icon: Icons.lock_outlined,
-        title: 'Cambiar contraseña',
-        subtitle: 'Actualiza tu contraseña de acceso',
+        title: 'Cambiar contrase\u00f1a',
+        subtitle: 'Actualiza tu contrase\u00f1a de acceso',
         onTap: _openChangePassword,
       ),
     ]);
@@ -307,7 +307,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 children: [
                   Text('Idioma', style: theme.textTheme.titleSmall),
                   const SizedBox(height: 2),
-                  Text('Español (Colombia)', style: theme.textTheme.bodySmall),
+                  Text('Espa\u00f1ol (Colombia)', style: theme.textTheme.bodySmall),
                 ],
               ),
             ),
@@ -334,12 +334,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Inglés',
+                    'Ingl\u00e9s',
                     style: theme.textTheme.titleSmall
                         ?.copyWith(color: theme.textTheme.bodySmall?.color),
                   ),
                   const SizedBox(height: 2),
-                  Text('Próximamente', style: theme.textTheme.bodySmall),
+                  Text('Pr\u00f3ximamente', style: theme.textTheme.bodySmall),
                 ],
               ),
             ),
@@ -517,7 +517,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
-        'Próximamente',
+        'Pr\u00f3ximamente',
         style: theme.textTheme.labelSmall
             ?.copyWith(color: theme.textTheme.bodySmall?.color),
       ),
@@ -525,10 +525,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 }
 
-/// Diálogo modal para cambiar la contraseña del usuario autenticado.
+/// Di\u00e1logo modal para cambiar la contrase\u00f1a del usuario autenticado.
 ///
-/// Valida la contraseña actual mediante `signInWithPassword` y aplica el
-/// cambio con `updateUser`. Devuelve `true` en `Navigator.pop` si tuvo éxito.
+/// Valida la contrase\u00f1a actual mediante `signInWithPassword` y aplica el
+/// cambio con `updateUser`. Devuelve `true` en `Navigator.pop` si tuvo \u00e9xito.
 class _ChangePasswordDialog extends StatefulWidget {
   const _ChangePasswordDialog({required this.supabase});
 
@@ -565,15 +565,15 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
       return;
     }
     if (next.length < 6) {
-      setState(() => _error = 'La nueva contraseña debe tener al menos 6 caracteres');
+      setState(() => _error = 'La nueva contrase\u00f1a debe tener al menos 6 caracteres');
       return;
     }
     if (next != confirm) {
-      setState(() => _error = 'Las contraseñas no coinciden');
+      setState(() => _error = 'Las contrase\u00f1as no coinciden');
       return;
     }
     if (next == current) {
-      setState(() => _error = 'La nueva contraseña debe ser diferente a la actual');
+      setState(() => _error = 'La nueva contrase\u00f1a debe ser diferente a la actual');
       return;
     }
 
@@ -608,7 +608,7 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'Ocurrió un error inesperado. Intenta de nuevo.';
+        _error = 'Ocurri\u00f3 un error inesperado. Intenta de nuevo.';
       });
     }
   }
@@ -616,13 +616,13 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
   String _translateError(String message) {
     final m = message.toLowerCase();
     if (m.contains('invalid login') || m.contains('invalid credentials')) {
-      return 'La contraseña actual es incorrecta';
+      return 'La contrase\u00f1a actual es incorrecta';
     }
     if (m.contains('same password')) {
-      return 'La nueva contraseña debe ser diferente';
+      return 'La nueva contrase\u00f1a debe ser diferente';
     }
     if (m.contains('password should be') || m.contains('password is too short')) {
-      return 'La contraseña no cumple los requisitos mínimos';
+      return 'La contrase\u00f1a no cumple los requisitos m\u00ednimos';
     }
     return message;
   }
@@ -631,20 +631,20 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return AlertDialog(
-      title: const Text('Cambiar contraseña'),
+      title: const Text('Cambiar contrase\u00f1a'),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 340),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _field(controller: _currentController, label: 'Contraseña actual'),
+            _field(controller: _currentController, label: 'Contrase\u00f1a actual'),
             const SizedBox(height: 14),
-            _field(controller: _newController, label: 'Nueva contraseña'),
+            _field(controller: _newController, label: 'Nueva contrase\u00f1a'),
             const SizedBox(height: 14),
             _field(
               controller: _confirmController,
-              label: 'Confirmar nueva contraseña',
+              label: 'Confirmar nueva contrase\u00f1a',
             ),
             if (_error != null) ...[
               const SizedBox(height: 14),

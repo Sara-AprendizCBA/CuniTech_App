@@ -96,7 +96,7 @@ class RealtimeNotificationService extends GetxService {
     final mensaje = (notificacion['mensaje'] as String?)?.trim();
     final texto = mensaje != null && mensaje.isNotEmpty
         ? mensaje
-        : 'Tienes una nueva notificacion';
+        : 'Tienes una nueva notificaci\u00f3n';
 
     // Primero se intenta la notificacion nativa del sistema; si el permiso
     // esta denegado o algo falla, se recurre al Snackbar de la app.
@@ -169,7 +169,7 @@ class RealtimeNotificationService extends GetxService {
     final titulo = _norm(newEstado) == 'en tratamiento'
         ? 'Conejo en tratamiento'
         : 'Conejo enfermo';
-    final cuerpo = '$chapeta ahora esta $estadoTxt';
+    final cuerpo = '$chapeta ahora est\u00e1 $estadoTxt';
 
     unawaited(_showNative(
       key: key,
@@ -191,8 +191,8 @@ class RealtimeNotificationService extends GetxService {
 
     final chapeta = r['chapeta']?.toString() ?? '';
     final cuerpo = chapeta.isEmpty
-        ? 'Otro usuario registro un parto nuevo'
-        : 'Otro usuario registro un parto nuevo ($chapeta)';
+        ? 'Otro usuario registr\u00f3 un parto nuevo'
+        : 'Otro usuario registr\u00f3 un parto nuevo ($chapeta)';
 
     unawaited(_showNative(
       key: key,
@@ -215,8 +215,8 @@ class RealtimeNotificationService extends GetxService {
 
     final liveKits = b['live_kits']?.toString() ?? b['litter_size']?.toString();
     final cuerpo = liveKits == null || liveKits.isEmpty
-        ? 'Otro usuario registro un parto nuevo'
-        : 'Otro usuario registro un parto nuevo ($liveKits vivos)';
+        ? 'Otro usuario registr\u00f3 un parto nuevo'
+        : 'Otro usuario registr\u00f3 un parto nuevo ($liveKits vivos)';
 
     unawaited(_showNative(
       key: key,

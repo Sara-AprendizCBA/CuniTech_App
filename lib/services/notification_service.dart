@@ -40,8 +40,8 @@ class NotificationService {
     if (_initialized) return;
 
     if (kIsWeb) {
-      // En web no hay inicialización nativa: el permiso se pide bajo demanda
-      // (los navegadores solo aceptan el diálogo tras un gesto del usuario).
+      // En web no hay inicializaci\u00f3n nativa: el permiso se pide bajo demanda
+      // (los navegadores solo aceptan el di\u00e1logo tras un gesto del usuario).
       _initialized = true;
       permissionGranted = true;
       debugPrint('$_dbg init: modo web, el permiso se pide bajo demanda');
@@ -51,7 +51,7 @@ class NotificationService {
     tz.initializeTimeZones();
 
     const AndroidInitializationSettings androidSettings =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
+        AndroidInitializationSettings('@drawable/ic_notification');
 
     const DarwinInitializationSettings iosSettings = DarwinInitializationSettings(
       requestAlertPermission: true,
@@ -78,11 +78,11 @@ class NotificationService {
       ok = await flutterLocalNotificationsPlugin.initialize(
         settings: initializationSettings,
         onDidReceiveNotificationResponse: (NotificationResponse details) {
-          debugPrint('$_dbg Notificación tocada: ${details.payload}');
+          debugPrint('$_dbg Notificaci\u00f3n tocada: ${details.payload}');
         },
       );
     } catch (e) {
-      // _initialized queda en false: se reintentará en el próximo evento.
+      // _initialized queda en false: se reintentar\u00e1 en el pr\u00f3ximo evento.
       debugPrint('$_dbg init ERROR en initialize(): $e');
       return;
     }
@@ -92,7 +92,7 @@ class NotificationService {
     );
 
     if (ok == false) {
-      debugPrint('$_dbg init: el plugin nativo NO quedó listo, se reintentará');
+      debugPrint('$_dbg init: el plugin nativo NO qued\u00f3 listo, se reintentar\u00e1');
       return;
     }
 
@@ -117,7 +117,7 @@ class NotificationService {
         permissionGranted = status.isGranted;
       } catch (e) {
         // Respaldo: API nativa del propio plugin (Android 13+).
-        debugPrint('$_dbg permission_handler no respondió, usando el plugin: $e');
+        debugPrint('$_dbg permission_handler no respondi\u00f3, usando el plugin: $e');
         final androidPlugin = flutterLocalNotificationsPlugin
             .resolvePlatformSpecificImplementation<
                 AndroidFlutterLocalNotificationsPlugin>();
@@ -130,8 +130,8 @@ class NotificationService {
       return permissionGranted;
     }
 
-    // Windows / Linux / macOS: no existen diálogos de permiso en tiempo de
-    // ejecución, el sistema muestra las notificaciones directamente.
+    // Windows / Linux / macOS: no existen di\u00e1logos de permiso en tiempo de
+    // ejecuci\u00f3n, el sistema muestra las notificaciones directamente.
     permissionGranted = true;
     debugPrint(
       '$_dbg Permiso nativo otorgado: $permissionGranted (plataforma: ${defaultTargetPlatform.name})',
@@ -139,7 +139,7 @@ class NotificationService {
     return true;
   }
 
-  /// Muestra una notificación inmediata. Devuelve `true` si se envió.
+  /// Muestra una notificaci\u00f3n inmediata. Devuelve `true` si se envi\u00f3.
   Future<bool> showNotification({
     required int id,
     required String title,
@@ -175,7 +175,7 @@ class NotificationService {
 
     const DarwinNotificationDetails iosDetails = DarwinNotificationDetails();
 
-    // Ruta Windows explícita: sin esto el plugin recibe details nulos.
+    // Ruta Windows expl\u00edcita: sin esto el plugin recibe details nulos.
     const WindowsNotificationDetails windowsDetails =
         WindowsNotificationDetails();
 
@@ -218,7 +218,7 @@ class NotificationService {
     );
   }
 
-  /// Programa una notificación futura. Devuelve `true` si se programó.
+  /// Programa una notificaci\u00f3n futura. Devuelve `true` si se program\u00f3.
   Future<bool> scheduleNotification({
     required int id,
     required String title,
@@ -268,7 +268,7 @@ class NotificationService {
       );
       return true;
     } catch (e) {
-      debugPrint('No se pudo programar la notificación: $e');
+      debugPrint('No se pudo programar la notificaci\u00f3n: $e');
       return false;
     }
   }
@@ -313,7 +313,7 @@ class NotificationService {
           fecha: parto,
           hoy: hoy,
           kind: 'parto',
-          titulo: 'Parto Próximo',
+          titulo: 'Parto Pr\u00f3ximo',
           accion: 'parto',
         );
         await _programarSiProximo(
@@ -322,8 +322,8 @@ class NotificationService {
           fecha: palpacion,
           hoy: hoy,
           kind: 'palpacion',
-          titulo: 'Palpación Próxima',
-          accion: 'palpación',
+          titulo: 'Palpaci\u00f3n Pr\u00f3xima',
+          accion: 'palpaci\u00f3n',
         );
       }
     } catch (e) {
@@ -369,7 +369,7 @@ class NotificationService {
           : now.add(const Duration(seconds: 1));
     }
 
-    final cuerpo = 'La coneja $chapeta tiene $accion en $dias días';
+    final cuerpo = 'La coneja $chapeta tiene $accion en $dias d\u00edas';
     await scheduleNotification(
       id: _alertaId(idConejo, chapeta, kind, dias),
       title: titulo,
