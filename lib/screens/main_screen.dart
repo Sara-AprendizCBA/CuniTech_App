@@ -281,8 +281,8 @@ class _MainScreenState extends State<MainScreen>
     final confirmado = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Cerrar sesion'),
-        content: const Text('Â¿EstÃ¡s seguro de que deseas cerrar sesion?'),
+        title: const Text('Cerrar sesi\u00f3n'),
+        content: const Text('\u00bfEst\u00e1s seguro de que deseas cerrar sesi\u00f3n?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -290,7 +290,7 @@ class _MainScreenState extends State<MainScreen>
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Cerrar sesion'),
+            child: const Text('Cerrar sesi\u00f3n'),
           ),
         ],
       ),
