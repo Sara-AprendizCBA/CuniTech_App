@@ -224,6 +224,7 @@ class NotificationService {
     required String title,
     required String body,
     required DateTime scheduledDate,
+    AndroidScheduleMode androidScheduleMode = AndroidScheduleMode.inexactAllowWhileIdle,
   }) async {
     final delay = scheduledDate.difference(DateTime.now());
     if (delay.isNegative) return false;
@@ -237,6 +238,10 @@ class NotificationService {
 
     if (!_initialized) await init();
     if (!permissionGranted) return false;
+
+    if (androidScheduleMode == AndroidScheduleMode.exactAllowWhileIdle) {
+      await _requestExactAlarmPermission();
+    }
 
     const AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
       'cunitech_channel',
@@ -259,7 +264,7 @@ class NotificationService {
         body: body,
         scheduledDate: tz.TZDateTime.from(scheduledDate, tz.local),
         notificationDetails: details,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        androidScheduleMode: androidScheduleMode,
       );
       return true;
     } catch (e) {
@@ -387,6 +392,20 @@ class NotificationService {
 
   static DateTime? _parseDate(dynamic v) =>
       v == null ? null : DateTime.tryParse(v.toString())?.toLocal();
+
+
+
+  Future<void> _requestExactAlarmPermission() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      final android = flutterLocalNotificationsPlugin
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>();
+      await android?.requestExactAlarmsPermission();
+    } catch (e) {
+      debugPrint('No se pudo solicitar permiso de alarma exacta: $e');
+    }
+  }
 
   Future<void> cancelAll() async {
     if (kIsWeb) {

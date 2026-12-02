@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -102,6 +103,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// Envía una notificación nativa de prueba. Si el usuario deniega el
   /// permiso se muestra un Snackbar de error.
+  /// BLOQUE 3: alarma programada exacta en 2 minutos (zonedSchedule + exactAllowWhileIdle).
+  Future<void> _probarEnDosMinutos() async {
+    final service = NotificationService();
+    await service.init();
+
+    final granted =
+        service.permissionGranted || await service.requestPermission();
+
+    if (!mounted) return;
+    if (!granted) {
+      AppSnackbar.error(
+        context,
+        'Permiso de notificaciones denegado. ActÃ­valo en los ajustes del sistema.',
+      );
+      return;
+    }
+
+    final ok = await service.scheduleNotification(
+      id: 9002,
+      title: 'CUNITECH',
+      body: 'Prueba: notificaciÃ³n programada (2 minutos)',
+      scheduledDate: DateTime.now().add(const Duration(minutes: 2)),
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+    );
+
+    if (!mounted) return;
+    if (ok) {
+      AppSnackbar.success(context, 'NotificaciÃ³n programada para dentro de 2 minutos');
+    } else {
+      AppSnackbar.error(context, 'No se pudo programar la notificaciÃ³n');
+    }
+  }
+
   Future<void> _probarNotificacion() async {
     final service = NotificationService();
     await service.init();
@@ -235,6 +269,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: 'Probar Notificación',
         subtitle: 'Envía una alerta nativa del sistema',
         onTap: _probarNotificacion,
+      ),
+      _clickableTile(
+        context,
+        icon: Icons.schedule_outlined,
+        title: 'Probar en 2 Minutos',
+        subtitle: 'Alarma exacta con zonedSchedule (exactAllowWhileIdle)',
+        onTap: _probarEnDosMinutos,
       ),
     ]);
   }
