@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -122,10 +123,26 @@ class _AuthScreenState extends State<AuthScreen> {
 
   Widget _buildHero({required bool isDesktop}) {
     final theme = Theme.of(context);
+    final isMobileWeb = kIsWeb && MediaQuery.of(context).size.width < 800;
     return Stack(
       fit: StackFit.expand,
       children: [
-        Image.asset('assets/images/Conejos.jpg', fit: BoxFit.cover),
+        if (isMobileWeb)
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  AppTheme.accentDark,
+                  AppTheme.accent,
+                  AppTheme.accentLight,
+                ],
+              ),
+            ),
+          )
+        else
+          Image.asset('assets/images/Conejos.jpg', fit: BoxFit.cover),
         DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -275,6 +292,7 @@ class _AuthScreenState extends State<AuthScreen> {
   Widget _buildFormPanel(BuildContext context, {required bool compact}) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final isMobileWeb = kIsWeb && MediaQuery.of(context).size.width < 800;
     final horizontalPadding = compact ? 20.0 : 56.0;
     final verticalPadding = compact ? 28.0 : 48.0;
 
@@ -495,16 +513,25 @@ class _AuthScreenState extends State<AuthScreen> {
       height: double.infinity,
       decoration: BoxDecoration(
         color: compact ? null : theme.scaffoldBackgroundColor,
-        gradient: compact
-            ? RadialGradient(
-                center: const Alignment(1.1, -1.1),
-                radius: 1.6,
+        gradient: isMobileWeb
+            ? LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
                 colors: [
-                  AppTheme.accent.withValues(alpha: isDark ? 0.16 : 0.10),
+                  AppTheme.accentLight.withValues(alpha: isDark ? 0.22 : 0.14),
                   theme.scaffoldBackgroundColor,
                 ],
               )
-            : null,
+            : compact
+                ? RadialGradient(
+                    center: const Alignment(1.1, -1.1),
+                    radius: 1.6,
+                    colors: [
+                      AppTheme.accent.withValues(alpha: isDark ? 0.16 : 0.10),
+                      theme.scaffoldBackgroundColor,
+                    ],
+                  )
+                : null,
         borderRadius: compact
             ? const BorderRadius.vertical(top: Radius.circular(28))
             : null,
@@ -970,6 +997,8 @@ class _AuthScreenState extends State<AuthScreen> {
                 focusNode: focusNode,
                 keyboardType: keyboardType,
                 textInputAction: textInputAction,
+                autocorrect: false,
+                enableSuggestions: false,
                 obscureText: obscure,
                 onSubmitted: onFieldSubmitted,
                 onChanged: field.didChange,
